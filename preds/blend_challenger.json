@@ -1,0 +1,20 @@
+{
+  "rmse_A": 0.8753222144218954,
+  "rmse_B": 0.8839252108583595,
+  "model": "blend",
+  "inputs": [
+    "baseline",
+    "knn_k30_s100",
+    "knn_svdpp",
+    "new_ae",
+    "new_bpmf",
+    "new_flip",
+    "rbm_h100",
+    "svd_f200",
+    "svd_f50",
+    "svdpp_f200",
+    "timesvdpp_f200",
+    "timesvdpp_f50"
+  ],
+  "rmse_B_ridge": 0.8859311756531836
+}

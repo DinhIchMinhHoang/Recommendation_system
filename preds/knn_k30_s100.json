@@ -1,0 +1,9 @@
+{
+  "rmse_A": 0.937193707668685,
+  "rmse_B": 0.9381099163978892,
+  "model": "knn",
+  "k": 30,
+  "shrink": 100,
+  "residual_from": null,
+  "sim_seconds": 126.4
+}

@@ -1,0 +1,11 @@
+{
+  "rmse_A": 0.8961147807008898,
+  "rmse_B": 0.8969704319108969,
+  "model": "bpmf",
+  "factors": 200,
+  "iters": 80,
+  "burn": 15,
+  "averaged": 65,
+  "seed": 0,
+  "iter_seconds": 21.1
+}

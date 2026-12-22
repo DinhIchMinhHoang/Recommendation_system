@@ -1,0 +1,9 @@
+{
+  "rmse_A": 0.9816362016355392,
+  "rmse_B": 0.9814604129184534,
+  "model": "baseline",
+  "factors": 0,
+  "epochs": 11,
+  "seed": 0,
+  "epoch_seconds": 0.8
+}

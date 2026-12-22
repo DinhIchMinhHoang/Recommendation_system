@@ -1,0 +1,775 @@
+% !TEX program = xelatex
+\documentclass[11pt, a4paper]{article}
+
+% --- Packages ---
+\usepackage{fontspec}
+\setmainfont{Liberation Serif}
+\setsansfont{Liberation Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=0.85]
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, calc}
+
+% --- Colors (consistent academic navy/blue palette) ---
+\definecolor{NavyHeader}{RGB}{15, 45, 89}
+\definecolor{PrimaryBlue}{RGB}{29, 99, 184}
+\definecolor{LightBlueBg}{RGB}{237, 243, 250}
+\definecolor{AccentOrange}{RGB}{217, 95, 2}
+\definecolor{LightOrangeBg}{RGB}{253, 242, 233}
+\definecolor{MutedGray}{RGB}{100, 100, 100}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=NavyHeader,
+  citecolor=PrimaryBlue,
+  urlcolor=PrimaryBlue,
+  pdftitle={Báo cáo Seminar: Mining Web Data},
+  pdfauthor={Lê Trung Đức, Bùi Tiến Dũng, Đinh Ích Minh Hoàng, Nguyễn Việt Hà}
+}
+
+% --- Section Styling ---
+\titleformat{\section}{\large\sffamily\bfseries\color{NavyHeader}}{\thesection.}{0.6em}{}[\vspace{-0.4em}\color{PrimaryBlue!40}\rule{\textwidth}{0.6pt}]
+\titleformat{\subsection}{\normalsize\sffamily\bfseries\color{PrimaryBlue}}{\thesubsection}{0.5em}{}
+\titleformat{\subsubsection}{\normalsize\sffamily\bfseries\color{black!85}}{\thesubsubsection}{0.5em}{}
+
+\captionsetup{font={small, sf}, labelfont=bf}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setlist[itemize]{leftmargin=1.4em, itemsep=0.2em, topsep=0.2em}
+\setlist[enumerate]{leftmargin=1.6em, itemsep=0.2em, topsep=0.2em}
+
+% --- Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\sffamily\color{MutedGray} Khai phá và Phân tích Dữ liệu -- Báo cáo Seminar}
+\fancyhead[R]{\footnotesize\sffamily\color{MutedGray} Mining Web Data}
+\fancyfoot[C]{\footnotesize\sffamily\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\begin{document}
+
+% ============================================================
+% TITLE BLOCK
+% ============================================================
+\begin{center}
+  {\sffamily\small\color{PrimaryBlue}\textbf{BÁO CÁO SEMINAR MÔN KHAI PHÁ VÀ PHÂN TÍCH DỮ LIỆU}}\\[0.5em]
+  {\sffamily\LARGE\bfseries\color{NavyHeader} Khai phá Dữ liệu Web (Mining Web Data):\\
+  Thu thập, Xếp hạng, Hệ thống Gợi ý và Phân tích Hành vi}\\[0.9em]
+  \begin{tabular}{@{}cccc@{}}
+    \textbf{Lê Trung Đức} & \textbf{Bùi Tiến Dũng} & \textbf{Đinh Ích Minh Hoàng} & \textbf{Nguyễn Việt Hà} \\
+    {\small 24022293} & {\small 24022299} & {\small 24022335} & {\small 24022317}
+  \end{tabular}\\[0.5em]
+  {\small\color{MutedGray} Tháng 12/2026}
+\end{center}
+
+\vspace{0.3em}
+
+% ============================================================
+% ABSTRACT (150-250 words)
+% ============================================================
+\begin{center}
+\colorbox{LightBlueBg}{%
+  \parbox{0.96\textwidth}{%
+    \vspace{0.4em}
+    \noindent\textbf{\sffamily\color{NavyHeader} Abstract}\\[0.3em]
+    {\small
+    Dữ liệu trên World Wide Web có quy mô khổng lồ, phân tán và không chịu sự điều phối tập trung, dẫn đến nhiều thách thức đặc thù về thu thập, phát hiện trùng lặp, chống thao túng xếp hạng và xử lý ma trận tương tác cực thưa. Báo cáo này hệ thống hóa bốn trụ cột cốt lõi của lĩnh vực Khai phá Dữ liệu Web (Mining Web Data) dựa trên Chương 18 của giáo trình \textit{Data Mining: The Textbook} (Aggarwal, 2015), bao gồm: Web Crawling và Shingling, Search Engine Indexing và Ranking Algorithms (PageRank, Topic-Sensitive PageRank, SimRank, HITS), Recommender Systems (Content-Based, Collaborative Filtering, Graph-Based, Co-Clustering, Matrix Factorization) và Web Usage Mining. Nhóm kiểm chứng giải tích các cơ chế trên bài toán chuẩn trong tài liệu gốc, và riêng với trụ cột gợi ý, dựng một phiên bản thu nhỏ của lời giải Netflix Prize (collaborative filtering và blending): blend 16 predictor đạt test RMSE $0{,}87398$, cải thiện $8{,}24\%$ so với Cinematch nhưng \textbf{chưa đạt} mốc $0{,}8567$ của đội thắng (điểm chấm bằng label quiz/test không chính thức). Kết quả kiểm chứng cho thấy: kỹ thuật Shingling duy trì độ tương đồng Jaccard đạt $0{,}8182$ ($k=2$) và $0{,}7500$ ($k=5$) với bản sao sửa một từ trong khi tách biệt hoàn toàn văn bản khác biệt ($0{,}0000$); cơ chế teleportation với $\alpha = 0{,}10$ khôi phục $11{,}85\%$ khối xác suất cho các đỉnh ngoài vùng bẫy trên đồ thị Hình 18.2b (so với $0{,}00\%$ khi $\alpha = 0$) và hội tụ sau $32$ bước lặp; trên ma trận tiện ích $6 \times 6$ có độ thưa $61{,}1\%$, mô hình Ratings phân biệt rõ cặp người dùng trái ngược ($\text{Pearson} = -0{,}9864$) trong khi Positive-only đánh đồng nhầm ($\text{Cosine} = 0{,}6667$).
+    }
+    \vspace{0.4em}
+  }%
+}
+\end{center}
+
+\vspace{0.5em}
+
+% ============================================================
+% 1. PROBLEM FORMULATION
+% ============================================================
+\section{Phát biểu bài toán (Problem Formulation)}
+
+World Wide Web là kho dữ liệu đa phương tiện mở có quy mô hàng tỉ tài liệu, được tạo lập phân tán bởi hàng trăm triệu người dùng mà không có chuẩn kiểm soát chất lượng tập trung \cite{aggarwal2015}. Dữ liệu Web được chia thành hai nhánh bổ trợ lẫn nhau: \textbf{Web Content} (tài liệu văn bản và đồ thị siêu liên kết) và \textbf{Web Usage} (giao dịch, điểm đánh giá và nhật ký truy cập). Theo đó, bài toán tổng thể của Mining Web Data được hình thức hóa thành bốn bài toán con có đầu vào và đầu ra rõ ràng như sau:
+
+\begin{enumerate}
+  \item \textbf{Web Crawling và Phát hiện gần trùng lặp (Resource Discovery \& Near Duplicate Detection):}
+  \begin{itemize}
+    \item \emph{Đầu vào:} Tập URL hạt giống $S$, giao thức truy xuất HTTP, chiến lược chọn URL $A$, và ngưỡng tương đồng $\tau \in (0, 1)$.
+    \item \emph{Đầu ra:} Kho tài liệu cục bộ $\mathcal{D}$ đã loại bỏ các bản sao gần trùng lặp (mirror) và tránh kẹt vòng lặp vô hạn (Spider Traps).
+  \end{itemize}
+
+  \item \textbf{Lập chỉ mục Tìm kiếm và Xếp hạng (Search Engine Indexing \& Ranking):}
+  \begin{itemize}
+    \item \emph{Đầu vào:} Kho tài liệu $\mathcal{D}$, đồ thị siêu liên kết có hướng $G = (N, A)$ với $|N| = n$ trang, và truy vấn từ khóa $q$ của người dùng.
+    \item \emph{Đầu ra:} Danh sách các trang liên quan nhất được sắp xếp giảm dần theo hàm xếp hạng tổng hợp $\text{RankScore}(d, q) = f(\text{IRScore}(d, q), \text{RepScore}(d))$, kết hợp đồng thời độ khớp nội dung và độ uy tín liên kết.
+  \end{itemize}
+
+  \item \textbf{Hệ thống Gợi ý (Recommender Systems):}
+  \begin{itemize}
+    \item \emph{Đầu vào:} Ma trận tiện ích (Utility Matrix) $D \in (\mathbb{R} \cup \{\text{?}\})^{n \times d}$ biểu diễn tương tác của $n$ người dùng với $d$ sản phẩm (cực kỳ thưa, $n, d$ thường rất lớn), có thể kèm mô tả văn bản của người dùng/sản phẩm.
+    \item \emph{Đầu ra:} Ước lượng $\hat{r}_{ij}$ cho các ô bị khuyết (bài toán hoàn thiện ma trận -- \emph{matrix completion}) hoặc danh sách top-$k$ sản phẩm phù hợp nhất cho người dùng đích $i$.
+  \end{itemize}
+
+  \item \textbf{Khai phá Hành vi Sử dụng Web (Web Usage Mining):}
+  \begin{itemize}
+    \item \emph{Đầu vào:} Dòng bản ghi nhật ký máy chủ Web (Web server logs chuẩn NCSA) hoặc nhật ký truy vấn (Query logs) bị đan xen từ nhiều người dùng.
+    \item \emph{Đầu ra:} Tập chuỗi phiên duyệt trang (Click-streams) đã tách sạch, từ đó rút trích mẫu duyệt phổ biến (Frequent Traversal Patterns), dự báo bước click kế tiếp, phát hiện chuỗi bất thường hoặc phân lớp sớm hành vi.
+  \end{itemize}
+\end{enumerate}
+
+Phần thực nghiệm mã nguồn của báo cáo tập trung vào bài toán con thứ ba ở dạng \textbf{dự đoán rating} trên dữ liệu Netflix Prize (số sao 1--5), đo bằng $\text{RMSE}=\sqrt{\frac1n\sum_{(u,i)}(r_{ui}-\hat r_{ui})^2}$. Chất lượng danh sách top-$k$ không được đo.
+
+% ============================================================
+% 2. RELATED WORK
+% ============================================================
+\section{Các công trình liên quan (Related Work)}
+
+Lĩnh vực Mining Web Data phát triển trên sự giao thoa giữa Truy xuất thông tin (Information Retrieval), Khai phá đồ thị và Học máy. Các công trình nền tảng mà nhóm trực tiếp nghiên cứu và trích dẫn từ nguồn tài liệu Chương 18 \cite{aggarwal2015} gồm bốn hướng chính:
+
+\begin{itemize}
+  \item \textbf{Kiến trúc tìm kiếm và Web Crawling:} Brin và Page \cite{brin1998} lần đầu mô tả kiến trúc hoàn chỉnh của máy tìm kiếm Google từ khâu thu thập dữ liệu đến lập chỉ mục và xử lý truy vấn. Các nguyên lý chuyên sâu về thiết kế crawler toàn diện, crawler ưu tiên theo chủ đề và lập chỉ mục đảo được tổng hợp có hệ thống trong các chuyên khảo của Chakrabarti \cite{chakrabarti2003}, Liu \cite{liu2007} và Manning cùng cộng sự \cite{manning2008}.
+
+  \item \textbf{Thuật toán xếp hạng dựa trên liên kết:} Nhằm khắc phục hạn chế của xếp hạng thuần nội dung trước Web Spam, Page cùng cộng sự \cite{page1998} đề xuất thuật toán \textbf{PageRank} mô hình hóa độ uy tín trang Web bằng xác suất dừng của chuỗi Markov. Song song đó, Kleinberg \cite{kleinberg1999} phát triển thuật toán \textbf{HITS} (Hubs and Authorities) mang tính phụ thuộc truy vấn. Mở rộng từ PageRank, Haveliwala \cite{haveliwala2002} đề xuất \textbf{Topic-Sensitive PageRank} cho phép cá nhân hóa theo chủ đề, trong khi Jeh và Widom \cite{jeh2003} xây dựng \textbf{SimRank} để đo độ tương đồng cấu trúc đối xứng giữa các cặp đỉnh trong đồ thị.
+
+  \item \textbf{Hệ thống gợi ý và Lọc cộng tác:} Trong nhóm phương pháp dựa trên láng giềng, Sarwar cùng cộng sự \cite{sarwar2001} chuẩn hóa thuật toán lọc cộng tác dựa trên sản phẩm (Item-Based Collaborative Filtering) sử dụng độ tương đồng Adjusted Cosine giúp tăng độ ổn định khi số lượng người dùng lớn. Sau cuộc thi Netflix Prize, hướng mô hình nhân tố ẩn (Latent Factor Models) bùng nổ mạnh mẽ, tiêu biểu là tổng quan về kỹ thuật \textbf{Matrix Factorization} tối ưu trên các ô đã biết kèm điều chuẩn của Koren, Bell và Volinsky \cite{koren2009}, cùng các phân tích về dữ liệu lớn của Leskovec, Rajaraman và Ullman \cite{leskovec2012}. Lời giải thắng Netflix Prize được ghi lại trong ba báo cáo của BellKor \cite{koren2009bk}, BigChaos \cite{toscher2009} và Pragmatic Theory \cite{piotte2009}.
+
+  \item \textbf{Khai phá hành vi sử dụng Web:} Các kỹ thuật tiền xử lý nhật ký NCSA, tái tạo phiên người dùng (sessionization) thành chuỗi Click-streams và ánh xạ sang các bài toán khai phá chuỗi phổ biến, chuỗi Markov/HMM được hệ thống hóa trong Liu \cite{liu2007} và đặt trong tổng thể các chương khai phá chuỗi, đồ thị và phát hiện bất thường của Aggarwal \cite{aggarwal2015}.
+\end{itemize}
+
+% ============================================================
+% 3. METHOD
+% ============================================================
+\section{Phương pháp (Method)}
+
+\subsection{Kiến trúc tổng thể hệ thống Mining Web Data}
+
+Hình~\ref{fig:pipeline} minh họa kiến trúc tổng thể kết nối bốn trụ cột của Mining Web Data: nhánh trên xử lý dữ liệu nội dung và liên kết (Web Content) phục vụ máy tìm kiếm; nhánh dưới xử lý dữ liệu tương tác và nhật ký (Web Usage) phục vụ hệ thống gợi ý và tối ưu website.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.55cm and 0.6cm,
+    box/.style={rectangle, rounded corners=3pt, draw=PrimaryBlue, fill=LightBlueBg, minimum height=0.95cm, text width=2.85cm, align=center, font=\footnotesize\sffamily},
+    ubox/.style={rectangle, rounded corners=3pt, draw=AccentOrange, fill=LightOrangeBg, minimum height=0.95cm, text width=2.85cm, align=center, font=\footnotesize\sffamily},
+    src/.style={rectangle, rounded corners=3pt, draw=NavyHeader, fill=NavyHeader, text=white, minimum height=0.95cm, text width=2.15cm, align=center, font=\footnotesize\sffamily\bfseries},
+    arr/.style={-{Stealth[length=2.2mm]}, thick, color=NavyHeader}
+  ]
+    % Top branch (Content)
+    \node[src] (web) {World Wide Web};
+    \node[box, right=of web] (crawl) {\textbf{Web Crawling}\\Basic / Preferential\\Shingling};
+    \node[box, right=of crawl] (index) {\textbf{Indexing}\\Inverted Index\\Vocabulary Index};
+    \node[box, right=of index] (rank) {\textbf{Ranking}\\PageRank / HITS\\SimRank};
+
+    % Bottom branch (Usage)
+    \node[src, below=1.2cm of web] (logs) {User Logs \& Ratings};
+    \node[ubox, right=of logs] (prep) {\textbf{Preprocessing}\\Sessionization\\Utility Matrix};
+    \node[ubox, right=of prep] (rec) {\textbf{Recommender}\\CF / Co-Clustering\\Matrix Fact. (MF)};
+    \node[ubox, right=of rec] (usage) {\textbf{Usage Mining}\\Traversal Patterns\\Markov / HMM};
+
+    \draw[arr] (web) -- (crawl);
+    \draw[arr] (crawl) -- (index);
+    \draw[arr] (index) -- (rank);
+    \draw[arr] (logs) -- (prep);
+    \draw[arr] (prep) -- (rec);
+    \draw[arr] (prep.south) -- ++(0,-0.32) -| (usage.south);
+    \draw[arr, dashed, color=MutedGray] (rank.south) -- ++(0,-0.35) -| node[pos=0.25, above, font=\scriptsize\sffamily, fill=white, inner sep=1pt, color=MutedGray]{Personalized PR / SimRank} (rec.north);
+  \end{tikzpicture}
+  \caption{Kiến trúc tổng thể kết nối hai nhánh Web Content và Web Usage trong Mining Web Data.}
+  \label{fig:pipeline}
+\end{figure}
+
+\subsection{Web Crawling và Shingling}
+
+Thuật toán \textbf{BasicCrawler} vận hành như một bộ duyệt đồ thị (Hình~\ref{fig:crawler}): khởi tạo hàng đợi ứng viên \texttt{FrontierList} từ tập URL hạt giống $S$; ở mỗi bước, thuật toán chọn $A$ lấy một URL $X$, tải trang qua HTTP, lưu vào kho, bóc tách các liên kết mới và kiểm tra qua \textbf{Hash Table} các URL đã thăm để tránh lặp. Khi $A$ duyệt theo chiều rộng (BFS), các trang có bậc vào (\emph{indegree}) cao được ưu tiên tải sớm, vốn tương quan mạnh với PageRank. Trong thực tế, crawler mở rộng thêm cơ chế \textbf{Preferential Crawlers} (lọc theo từ khóa, anchor text, token trong URL, ngữ cảnh), \textbf{Multiple Threads} (đa luồng kèm khóa đồng bộ và phân tán địa lý) và phòng chống \textbf{Spider Traps} (giới hạn độ dài URL và số trang tối đa mỗi tên miền).
+
+Để loại bỏ các trang nhân bản (mirror), kỹ thuật \textbf{Shingling} cắt văn bản thành các chuỗi $k$ từ liên tiếp gọi là $k$-shingle (thường $k \in [5, 10]$), băm mỗi shingle về số nguyên 32-bit và đo độ tương đồng giữa hai tập shingle $S_1, S_2$ bằng hệ số Jaccard:
+\begin{equation}
+  J(S_1, S_2) = \frac{|S_1 \cap S_2|}{|S_1 \cup S_2|}
+  \label{eq:jaccard}
+\end{equation}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.44\textwidth}
+    \centering
+    \begin{tikzpicture}[
+      node distance=0.35cm,
+      box/.style={rectangle, rounded corners=2pt, draw=PrimaryBlue, fill=LightBlueBg, text width=4.4cm, align=center, font=\scriptsize\sffamily, minimum height=0.48cm},
+      arr/.style={-{Stealth[length=2mm]}, thick, color=NavyHeader}
+    ]
+      \node[box, fill=NavyHeader, text=white, draw=NavyHeader] (seed) {\textbf{Seed URLs ($S$)}};
+      \node[box, below=of seed] (front) {\textbf{Frontier List} (Hàng đợi ứng viên)};
+      \node[box, below=of front] (sel) {Thuật toán $A$ chọn URL $X \in \text{Frontier}$};
+      \node[box, below=of sel] (fetch) {Tải trang $X$ qua HTTP và lưu kho};
+      \node[box, below=of fetch] (parse) {Trích URL mới $\rightarrow$ Kiểm tra Hash Table};
+      \draw[arr] (seed) -- (front);
+      \draw[arr] (front) -- (sel);
+      \draw[arr] (sel) -- (fetch);
+      \draw[arr] (fetch) -- (parse);
+      \draw[arr] (parse.east) -- ++(0.38,0) |- (front.east);
+    \end{tikzpicture}
+    \caption{Vòng lặp thuật toán BasicCrawler.}
+    \label{fig:crawler}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[t]{0.53\textwidth}
+    \centering
+    \begin{tikzpicture}[
+      scale=0.92,
+      node/.style={circle, draw=PrimaryBlue, fill=LightBlueBg, minimum size=0.48cm, font=\scriptsize\sffamily\bfseries},
+      dead/.style={circle, draw=AccentOrange, fill=LightOrangeBg, minimum size=0.48cm, font=\scriptsize\sffamily\bfseries},
+      arr/.style={-{Stealth[length=1.8mm]}, thick, color=NavyHeader},
+      darr/.style={-{Stealth[length=1.8mm]}, dashed, color=AccentOrange}
+    ]
+      % (a) 4-node graph
+      \node[font=\scriptsize\sffamily\bfseries, color=PrimaryBlue] at (1.0, 2.25) {(i) Dead-end node};
+      \node[node] (a1) at (0.0, 1.55) {1};
+      \node[dead] (a2) at (2.0, 1.55) {2};
+      \node[node] (a3) at (0.0, 0.35) {3};
+      \node[node] (a4) at (2.0, 0.35) {4};
+      \draw[arr] (a1) -- (a2);
+      \draw[arr] (a3) -- (a1);
+      \draw[arr] (a3) -- (a2);
+      \draw[arr] (a3) -- (a4);
+      \draw[arr] (a4) -- (a2);
+      \draw[arr] (a4) -- (a3);
+      \draw[darr, bend right=16] (a2) to (a1);
+      \draw[darr, bend left=16] (a2) to (a4);
+
+      % (b) 6-node graph
+      \node[font=\scriptsize\sffamily\bfseries, color=PrimaryBlue] at (5.1, 2.25) {(ii) Dead-end component};
+      \node[node] (b1) at (3.7, 1.55) {1};
+      \node[node] (b2) at (3.2, 0.45) {2};
+      \node[node] (b3) at (4.3, 0.45) {3};
+      \node[dead] (b4) at (5.8, 1.55) {4};
+      \node[dead] (b5) at (5.3, 0.45) {5};
+      \node[dead] (b6) at (6.4, 0.45) {6};
+      \draw[arr] (b1) -- (b2);
+      \draw[arr] (b1) -- (b4);
+      \draw[arr] (b2) -- (b3);
+      \draw[arr] (b3) -- (b1);
+      \draw[arr] (b3) -- (b5);
+      \draw[arr] (b4) -- (b6);
+      \draw[arr] (b6) -- (b5);
+      \draw[arr] (b5) -- (b4);
+      \node[draw=AccentOrange, dashed, rounded corners=5pt, fit=(b4)(b5)(b6), inner sep=3pt] {};
+    \end{tikzpicture}
+    \caption{Cấu trúc Dead-end node (Hình 18.2a) và Dead-end component (Hình 18.2b).}
+    \label{fig:deadends}
+  \end{subfigure}
+  \caption{Minh họa kiến trúc thu thập Web và hai lỗi cấu trúc đồ thị trong PageRank.}
+\end{figure}
+
+\subsection{Lập chỉ mục Tìm kiếm và Các thuật toán Xếp hạng}
+
+Máy tìm kiếm hoạt động theo hai giai đoạn: \textbf{Offline} (tiền xử lý, xây \emph{Inverted Index}, \emph{Vocabulary Index} dạng hash/trie và tính trước điểm uy tín) và \textbf{Online} (giao danh sách đảo, ưu tiên tra \emph{chỉ mục nhỏ} trên tiêu đề và anchor text trước, rồi xếp hạng theo $\text{RankScore} = f(\text{IRScore}, \text{RepScore})$). Vì \texttt{IRScore} dễ bị thao túng bởi Web Spam (\emph{content-spamming}, \emph{cloaking}), độ uy tín liên kết được tính bằng các thuật toán đồ thị sau:
+
+\begin{itemize}
+  \item \textbf{PageRank:} Mô hình hóa người lướt web ngẫu nhiên trên chuỗi Markov với ma trận chuyển $P$ ($p_{ij} = 1/|\text{Out}(i)|$). Để khắc phục \emph{dead-end node} (Hình~\ref{fig:deadends}-i), ta thêm cạnh từ đỉnh cụt tới mọi đỉnh với xác suất $1/n$; để khắc phục \emph{dead-end component} (Hình~\ref{fig:deadends}-ii), ta bổ sung bước dịch chuyển tức thời (\emph{teleportation}) với xác suất $\alpha \approx 0{,}10$:
+  \begin{equation}
+    \boldsymbol{\pi} = \frac{\alpha}{n}\mathbf{e} + (1 - \alpha) P^T \boldsymbol{\pi}, \qquad \sum_{i=1}^n \pi(i) = 1
+    \label{eq:pagerank}
+  \end{equation}
+  Phương trình (\ref{eq:pagerank}) được giải bằng \textbf{Power Iteration} từ $\boldsymbol{\pi}^{(0)} = \mathbf{e}/n$, hội tụ về vector riêng trái trội ứng với trị riêng $\lambda = 1$ của $P$.
+
+  \item \textbf{Topic-Sensitive PageRank và SimRank:} Thay vector $\mathbf{e}/n$ trong (\ref{eq:pagerank}) bằng vector cá nhân hóa $\mathbf{e}_p/n_p$ chỉ đánh dấu $n_p$ trang mẫu thuộc chủ đề (ví dụ từ ODP). Khi cần đo độ tương đồng cấu trúc đối xứng, \textbf{SimRank} dùng công thức đệ quy với hệ số suy giảm $C \in (0, 1)$ và điều kiện biên $\text{SimRank}(i,i)=1$:
+  \begin{equation}
+    \text{SimRank}(i, j) = \frac{C}{|\text{In}(i)| \cdot |\text{In}(j)|} \sum_{p \in \text{In}(i)} \sum_{q \in \text{In}(j)} \text{SimRank}(p, q)
+    \label{eq:simrank}
+  \end{equation}
+
+  \item \textbf{HITS (Hubs and Authorities):} Chạy trực tuyến trên đồ thị con $S$ mở rộng từ tập kết quả tìm kiếm $R$. Hai vector điểm Authority $\mathbf{a}$ và Hub $\mathbf{h}$ củng cố lẫn nhau qua bước lặp chuẩn hóa $L_2$:
+  \begin{equation}
+    \mathbf{a}^{(t+1)} = \frac{A^T \mathbf{h}^{(t)}}{\|A^T \mathbf{h}^{(t)}\|_2}, \qquad \mathbf{h}^{(t+1)} = \frac{A \mathbf{a}^{(t+1)}}{\|A \mathbf{a}^{(t+1)}\|_2}
+    \label{eq:hits}
+  \end{equation}
+  hội tụ về các vector riêng trội của $A^T A$ và $A A^T$.
+\end{itemize}
+
+\subsection{Hệ thống Gợi ý và Hàm mất mát (Recommender Systems)}
+
+Hệ thống gợi ý giải bài toán hoàn thiện ma trận tiện ích $D_{n \times d}$ thông qua bốn họ thuật toán chính:
+\begin{enumerate}
+  \item \textbf{Content-Based:} Biểu diễn hồ sơ người dùng và mô tả sản phẩm bằng TF-IDF, dùng $k$-NN (Cosine Similarity) khi chưa có ma trận tiện ích, hoặc hồi quy Logistic / Ordered Probit khi có ma trận tiện ích.
+  \item \textbf{Neighborhood-Based Collaborative Filtering:} User-Based CF dùng tương quan \textbf{Pearson} để khử thiên lệch thang điểm giữa người dùng; Item-Based CF chuẩn hóa theo hàng (trừ trung bình người dùng) rồi tính \textbf{Adjusted Cosine} giữa các cột sản phẩm:
+  \begin{equation}
+    \text{Pearson}(X,Y) = \frac{\sum_{i=1}^s (x_i - \hat{x})(y_i - \hat{y})}{\sqrt{\sum_{i=1}^s (x_i - \hat{x})^2}\sqrt{\sum_{i=1}^s (y_i - \hat{y})^2}}, \qquad
+    \text{Cosine}(U,V) = \frac{\sum_{i=1}^s u_i v_i}{\sqrt{\sum_{i=1}^s u_i^2}\sqrt{\sum_{i=1}^s v_i^2}}
+    \label{eq:cf}
+  \end{equation}
+  \item \textbf{Graph-Based và Clustering:} Biểu diễn $D$ thành đồ thị hai phía $G = (N_u \cup N_i, A)$ (hoặc mạng có dấu \emph{signed network}), chạy Random Walk with Restart (Personalized PageRank), Adapted $k$-Means (chỉ tính khoảng cách trên chiều đã biết), hoặc \textbf{Co-Clustering} phân vùng đồng thời cả hàng và cột.
+  \item \textbf{Latent Factor Models (SVD \& Matrix Factorization):} Biểu diễn mỗi người dùng và sản phẩm bằng vector $k$ chiều ẩn ($k \ll d$) sao cho $r_{ij} \approx U_i \cdot I_j$ hay $D \approx UV^T$. Vì SVD chuẩn ($D \approx Q_k \Sigma_k P_k^T$) không xác định trực tiếp trên ma trận khuyết, \textbf{Matrix Factorization} cực tiểu hóa hàm mất mát Frobenius \emph{chỉ trên tập các ô đã quan sát} $\Omega$ kèm điều chuẩn $L_2$ chống overfitting:
+  \begin{equation}
+    \min_{U, V}\; J(U, V) = \sum_{(i,j)\in\Omega} \left(r_{ij} - U_i \cdot V_j\right)^2 + \lambda\left(\|U\|_F^2 + \|V\|_F^2\right)
+    \label{eq:mf}
+  \end{equation}
+  Hàm mục tiêu (\ref{eq:mf}) được tối ưu hiệu quả bằng Stochastic Gradient Descent (SGD), với siêu tham số $\lambda$ chọn qua kiểm định chéo (cross-validation).
+\end{enumerate}
+
+\subsection{Các mô hình triển khai cho Netflix Prize}
+
+Ký hiệu: $\mu$ là trung bình toàn cục, $b_u, b_i$ là bias của người dùng và phim, $p_u, q_i$ là vector ẩn, $N(u)$ là tập phim người dùng $u$ đã chọn chấm (\emph{implicit feedback}, gồm cả cặp user--phim của probe/qualifying, không kèm số sao). ``SVD'' theo cách gọi của Netflix Prize chính là Matrix Factorization chỉ fit trên ô đã biết như (\ref{eq:mf}), thêm bias. SVD++ \cite{koren2008} bổ sung implicit feedback:
+\begin{equation}
+  \hat r_{ui} = \mu + b_u + b_i + q_i^{\top}\Big(p_u + |N(u)|^{-1/2}\sum_{j\in N(u)} y_j\Big)
+  \label{eq:svdpp}
+\end{equation}
+Bảng~\ref{tab:models} tóm tắt các mô hình còn lại.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \caption{Các mô hình gợi ý nhóm đã triển khai.}
+  \label{tab:models}
+  \begin{tabular}{@{}p{2.6cm}p{13.4cm}@{}}
+    \toprule
+    \textbf{Mô hình} & \textbf{Ý tưởng, công thức và cấu hình} \\
+    \midrule
+    Baseline & $\hat r_{ui} = b_{ui} = \mu+b_u+b_i$: tách xu hướng chấm của người dùng và độ được khen của phim; SGD. \\
+    SVD & $\hat r_{ui} = b_{ui} + q_i^{\top}p_u$; 50 và 200 factor. \\
+    timeSVD++ \cite{koren2009t} & SVD++ có thêm thời gian: bias người dùng trôi theo $\mathrm{dev}_u(t)=\mathrm{sign}(t-t_u)|t-t_u|^{0.4}$ ($t_u$: ngày chấm trung bình), 30 time bin cho phim, bias theo từng ngày. Bản rút gọn: không có day-specific user factor và frequency. \\
+    Item-item kNN & $\hat r_{ui} = \mathrm{base}_{ui} + \sum_j s_{ij}^{+}e_{uj} / \sum_j s_{ij}^{+}$ với residual $e=r-\mathrm{base}$, $s_{ij}=\rho_{ij}\,n_{ij}/(n_{ij}+100)$, 30 láng giềng. Biến thể: $\mathrm{base}$ là prediction của SVD++ (\emph{residual chaining}). \\
+    Conditional RBM \cite{salakhutdinov2007} & Mỗi người dùng một RBM, dùng chung weight; visible unit softmax 5 mức, điều kiện theo phim đã chấm; train bằng CD-1; $\hat r=\sum_k k\,P(v_{ik}=k)$. 100 và 200 hidden unit. \\
+    Bayesian PMF \cite{salakhutdinov2008} & $r_{ui}=b_{ui}+p_u^{\top}q_i+b_{i,\mathrm{Bin}(t)}+b_{u,t}+\varepsilon$, $\varepsilon\sim\mathcal N(0,\alpha^{-1})$; lấy mẫu Gibbs từ posterior rồi trung bình prediction. 100 và 200 factor, 80 vòng lặp. \\
+    Deep autoencoder \cite{kuchaiev2017} & Tái tạo lịch sử chấm (SELU, lớp giữa 1024, dropout 0.8 hoặc 0.5, dense re-feeding); mỗi batch giấu khoảng 50\% rating (mask $H$) và chỉ tính loss $\sum H(\hat x-x)^2/\sum H$ để mạng không chép input. \\
+    Flipped SVD++ & SVD++ đổi vai người dùng và phim: phim được mô tả bằng tập người đã chấm nó; 50 factor. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Blending.} Mỗi mô hình sai theo một kiểu nên kết hợp chúng thường tốt hơn mô hình tốt nhất. Nhóm dùng \textbf{ridge regression} trên prediction của các mô hình:
+\begin{equation}
+  \hat r_{ui} = w_0 + \sum_m w_m \hat r_{ui}^{(m)}, \qquad \min_w \sum (r_{ui}-\hat r_{ui})^2 + \lambda\|w\|^2, \quad \lambda = 1,
+  \label{eq:blend}
+\end{equation}
+sau đó đến \textbf{GBDT} (LightGBM) nhận các prediction đó, output của ridge, $\log(1+\text{số rating})$ của người dùng và của phim, và ngày chấm.
+
+\subsection{Web Usage Mining}
+
+Dữ liệu nhật ký máy chủ (chuẩn NCSA) và nhật ký truy vấn được tiền xử lý qua bước tách phiên (\emph{sessionization}) bằng cookies hoặc tổ hợp IP, User-Agent và Referrer để thu được chuỗi Click-streams. Từ đó áp dụng bốn nhóm kỹ thuật: gợi ý trang (ma trận user--pageview positive-only), khai phá mẫu duyệt thường xuyên (tái cấu trúc website), dự báo và phát hiện bất thường (Markov Models / HMM), và phân lớp sớm chuỗi hành vi (mua hàng vs. tấn công xâm nhập).
+
+\subsection{Phân định phạm vi thực hiện của nhóm}
+
+\begin{itemize}
+  \item \textbf{Phần kế thừa từ tài liệu gốc:} Toàn bộ khung lý thuyết, công thức toán học (\ref{eq:jaccard})--(\ref{eq:mf}), cấu trúc đồ thị Hình 18.2a/b và ma trận tiện ích Hình 18.4a/b, 18.6 được trích dẫn trực tiếp từ Chương 18 \cite{aggarwal2015} và các công trình kinh điển đi kèm. Ba trụ cột Crawling, Ranking và Usage Mining chỉ được nghiên cứu lý thuyết và kiểm chứng giải tích, không triển khai hệ thống.
+  \item \textbf{Phần thực nghiệm mã nguồn (Recommender Systems):} Dựng lại ở quy mô nhỏ các phương pháp đã công bố cho Netflix Prize (Bảng~\ref{tab:models}), huấn luyện trên GPU/CPU, blend và đánh giá. Đây là tái dựng, không phải phương pháp mới.
+  \item \textbf{Phần nhóm tự tổng hợp và kiểm chứng:} Nhóm tự xây dựng sơ đồ kiến trúc tổng thể (Hình~\ref{fig:pipeline}), hệ thống hóa khung đánh giá thực nghiệm chuẩn cho từng bài toán, đồng thời thực hiện tính toán kiểm chứng giải tích chính xác (Shingling, Power Iteration cho PageRank/HITS, Pearson/Cosine trên ma trận $6 \times 6$) để đối chiếu định lượng trong Mục 4 và Mục 5.
+\end{itemize}
+
+% ============================================================
+% 4. EXPERIMENTS
+% ============================================================
+\section{Thiết lập kiểm chứng và Kết quả (Experiments)}
+
+\subsection{Dữ liệu chuẩn trong giáo trình và quy chuẩn chia tập dữ liệu}
+
+Để kiểm chứng giải tích, nhóm sử dụng trực tiếp \textbf{bốn bộ dữ liệu minh họa chuẩn} trong Chương 18 \cite{aggarwal2015} để kiểm chứng định lượng cơ chế thuật toán:
+\begin{enumerate}
+  \item \textbf{Dữ liệu Shingling (Mục 18.2.5):} Câu gốc $D_1$ (\emph{``Mary had a little lamb, its fleece was white as snow.''}, 11 từ), bản sao gần trùng $D_2$ (thay duy nhất từ cuối ``snow'' $\rightarrow$ ``milk'') và câu khác biệt hoàn toàn $D_3$ (10 từ, chỉ chung từ ``little'').
+  \item \textbf{Đồ thị Web Hình 18.2a và 18.2b:} Đồ thị 4 đỉnh có dead-end node tại đỉnh 2 (đã bổ sung 4 cạnh đều $1/4$) và đồ thị 6 đỉnh có dead-end component $\{4, 5, 6\}$ tách khỏi cụm $\{1, 2, 3\}$.
+  \item \textbf{Ma trận tiện ích Hình 18.4a và 18.4b:} Ma trận $6$ người dùng ($U_1\text{--}U_6$) $\times$ $6$ bộ phim (\emph{Gladiator, Godfather, Ben-Hur, Goodfellas, Scarface, Spartacus}) gồm $14/36$ ô đã biết (độ thưa $61{,}1\%$), xét đồng thời dạng Ratings ($1\text{--}5$) và Positive-only ($0/1$).
+  \item \textbf{Nhật ký chuẩn NCSA (Mục 18.6):} Mẫu bản ghi truy cập máy chủ chứa IP, timestamp, HTTP GET, mã trạng thái 200, User-Agent và Referrer.
+\end{enumerate}
+
+Trong triển khai thực tế của các bài toán Web Mining (bổ sung theo chuẩn đánh giá lĩnh vực), quy tắc chia \texttt{train/val/test} cần tránh rò rỉ dữ liệu: với Recommender Systems, chia theo từng người dùng hoặc theo mốc thời gian (ví dụ 80\%/10\%/10\% các ô đã biết $\Omega$, chọn siêu tham số $\lambda, k$ trên tập \texttt{val} bằng cross-validation); với Web Usage Mining, chia theo phiên độc lập (\emph{session-level split}) theo thứ tự thời gian để kiểm chứng khả năng dự báo sớm.
+
+\subsection{Thiết lập tham số, môi trường tính toán và chỉ số đánh giá}
+
+Các phép kiểm chứng giải tích được thực hiện bằng tính toán lặp chuẩn xác (ngưỡng hội tụ $\|\boldsymbol{\pi}^{(t+1)} - \boldsymbol{\pi}^{(t)}\|_1 < 10^{-8}$, thời gian thực thi dưới $0{,}01$ giây trên CPU tiêu chuẩn không yêu cầu GPU). Các siêu tham số mặc định tuân theo khuyến nghị của sách: $k \in [5, 10]$ cho Shingling, $\alpha = 0{,}10$ cho PageRank, chuẩn hóa $L_2$ cho HITS, và phân tách 2-way cho Co-Clustering. Bảng~\ref{tab:metrics} tổng hợp các chỉ số đánh giá tiêu chuẩn cho từng nhóm bài toán (phần mở rộng tổng hợp bổ sung ngoài Chương 18).
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Tổng hợp các chỉ số đánh giá tiêu chuẩn theo từng nhóm bài toán (Bổ sung).}
+  \label{tab:metrics}
+  \begin{tabular}{@{}p{3.4cm}p{4.6cm}p{6.6cm}@{}}
+    \toprule
+    \textbf{Nhóm bài toán} & \textbf{Chỉ số đánh giá chính} & \textbf{Ý nghĩa kiểm chứng} \\
+    \midrule
+    Web Crawling \& Shingling & Coverage, Tốc độ tải, Jaccard Similarity & Đánh giá độ phủ kho dữ liệu và độ chính xác lọc trang gần trùng. \\
+    Search \& Ranking & Precision@k, Recall, NDCG, Số vòng lặp hội tụ & Đo mức độ liên quan top kết quả, độ ổn định và khả năng chống Web Spam. \\
+    Recommender Systems & RMSE, MAE, Precision@k, Recall@k & Đo sai số dự đoán rating và chất lượng danh sách top-$k$ gợi ý. \\
+    Web Usage Mining & Accuracy, F1-score, ROC-AUC, False Alarm Rate & Đo chất lượng phân lớp sớm và phát hiện chuỗi bất thường. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Kết quả định lượng so sánh với Baseline}
+
+\paragraph{1. Xếp hạng đồ thị (PageRank vs. HITS vs. Indegree Baseline trên Hình 18.2a):}
+Bảng~\ref{tab:ranking_cmp} đối chiếu điểm số của 4 nút trên Hình 18.2a giữa baseline chỉ đếm bậc vào (\emph{Indegree}), \textbf{PageRank} ($\alpha = 0{,}10$, hội tụ sau 23 vòng lặp) và \textbf{HITS} (chạy trên đồ thị gốc chưa thêm cạnh nét đứt, hội tụ sau 18 vòng lặp). Cả ba đều xếp nút 2 cao nhất về độ uy tín/Authority ($\pi(2) = 0{,}4300$, $a(2) = 0{,}8152$), nhưng HITS tách biệt được vai trò \textbf{Hub}: nút 2 có $h(2) = 0{,}0000$ vì không có liên kết ra, trong khi nút 3 đạt điểm Hub cao nhất ($h(3) = 0{,}7558$) do trỏ tới cả 3 nút còn lại.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Đối chiếu kết quả xếp hạng giữa Baseline Indegree, PageRank ($\alpha = 0{,}10$) và HITS trên Hình 18.2a.}
+  \label{tab:ranking_cmp}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Nút (Trang Web)} & \textbf{Indegree (Baseline)} & \textbf{PageRank $\pi(i)$} & \textbf{HITS Authority $a(i)$} & \textbf{HITS Hub $h(i)$} \\
+    \midrule
+    Nút 1 & 1 & 0,1830 & 0,3682 & 0,3971 \\
+    \textbf{Nút 2 (Dead-end)} & \textbf{3} & \textbf{0,4300} & \textbf{0,8152} & 0,0000 \\
+    Nút 3 & 1 & 0,2041 & 0,2536 & \textbf{0,7558} \\
+    Nút 4 & 1 & 0,1830 & 0,3682 & 0,5207 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{2. Phát hiện gần trùng lặp (Shingling vs. Baseline 1-gram) và Hệ gợi ý (Ratings vs. Positive-only):}
+Bảng~\ref{tab:shingle_rec} cho thấy trên ví dụ Shingling, baseline so từng từ đơn ($k=1$) vẫn cho độ tương đồng khác 0 giữa hai câu hoàn toàn khác nhau ($J(D_1, D_3) = 0{,}0500$), trong khi từ $k \ge 2$ trở lên $J(D_1, D_3) = 0{,}0000$ còn bản sao $D_2$ vẫn giữ Jaccard cao ($0{,}8182$ ở $k=2$ và $0{,}7500$ ở $k=5$). Đối với ma trận tiện ích Hình 18.4a/b, phân vùng \textbf{2-way Co-Clustering} tách thành hai cụm có ý nghĩa rõ rệt: Nhóm A $\{U_1, U_4, U_6\} \leftrightarrow \{\text{Gladiator, Ben-Hur, Spartacus}\}$ và Nhóm B $\{U_2, U_3, U_5\} \leftrightarrow \{\text{Godfather, Goodfellas, Scarface}\}$ với giá trị cắt chỉ bằng $2/14$ cạnh ($14{,}3\%$).
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \caption{Kết quả kiểm chứng Shingling trên câu ví dụ Mục 18.2.5 theo kích thước $k$.}
+  \label{tab:shingle_rec}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Phương pháp} & \textbf{$|S_1|$} & \textbf{Gần trùng $J(D_1, D_2)$} & \textbf{Khác chủ đề $J(D_1, D_3)$} & \textbf{Đánh giá phân tách} \\
+    \midrule
+    Baseline 1-shingle ($k=1$) & 11 & 10/12 (0,8333) & 1/20 (0,0500) & Nhiễu do trùng từ đơn \\
+    2-shingle ($k=2$) & 10 & 9/11 (0,8182) & 0/19 (0,0000) & Tốt trên câu ngắn \\
+    3-shingle ($k=3$) & 9 & 8/10 (0,8000) & 0/17 (0,0000) & Tốt \\
+    5-shingle ($k=5$) & 7 & 6/8 (0,7500) & 0/13 (0,0000) & Khuyến nghị cho kho Web lớn \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Thực nghiệm gợi ý trên dữ liệu Netflix Prize}
+
+\paragraph{Dữ liệu.} 100\,480\,507 rating (có ngày) của 480\,189 người dùng cho 17\,770 phim \cite{koren2009bk}. \emph{Probe set} (1\,408\,395 rating) nằm trong dữ liệu công khai, có label; \emph{qualifying set} (2\,817\,131 cặp) bị giấu label, gồm \emph{quiz} (1\,408\,342, hiện trên leaderboard) và \emph{test} (1\,408\,789, quyết định người thắng). Probe và qualifying lấy từ các rating mới nhất của mỗi người dùng, nên bài toán là dự đoán tương lai từ quá khứ. Mốc Cinematch là 0,9514 trên quiz \cite{koren2009bk} và 0,9525 trên test; đội thắng đạt 0,8554 trên quiz \cite{piotte2009} và 0,8567 trên test (hai số test lấy theo tài liệu của project thực nghiệm, ba báo cáo trên không in chúng).
+
+\paragraph{Protocol.}
+\begin{itemize}
+  \item \textbf{Lần chạy 1:} train trên 99\,072\,112 rating (trừ probe). Probe chia ngẫu nhiên làm đôi (seed 0): nửa A dùng cho early stopping, chọn hyperparameter và fit blend; nửa B chỉ để báo cáo. Ngoại lệ: flipped SVD++ bị loại khỏi lần chấm test vì ablation trên nửa B cho thấy nó gần như không đóng góp.
+  \item \textbf{Lần chạy 2:} train lại với probe nằm trong train, đúng số epoch đã chọn ở lần 1; fit blend trên prediction probe của lần 1 (cả A và B) rồi áp lên qualifying. Label qualifying chỉ được đọc sau cùng để tính điểm.
+  \item \textbf{Label quiz/test không chính thức:} lấy từ repo GitHub \texttt{gtakacs/netflix\_prize} \cite{gtakacs}; repo không có license và file chưa được đối chiếu với \texttt{judging.txt} chính thức.
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \caption{RMSE của mô hình đơn: probe nửa A/B (lần chạy 1) và quiz/test (lần chạy 2). $\lambda$ là regularization của factor.}
+  \label{tab:netflix_single}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Mô hình} & \textbf{Probe A} & \textbf{Probe B} & \textbf{Quiz} & \textbf{Test} \\
+    \midrule
+    Baseline & 0,98164 & 0,98146 & 0,97984 & 0,97907 \\
+    SVD f50 & 0,91502 & 0,91527 & 0,91115 & 0,91055 \\
+    SVD f200 & 0,91411 & 0,91437 & 0,91023 & 0,90964 \\
+    SVD++ f200 & 0,90990 & 0,91015 & 0,90578 & 0,90527 \\
+    SVD++ f200, $\lambda=0{,}008$ & 0,90223 & 0,90291 & 0,89769 & 0,89727 \\
+    timeSVD++ f50 & 0,90561 & 0,90609 & 0,90017 & 0,89948 \\
+    timeSVD++ f200 & 0,90484 & 0,90536 & 0,89941 & 0,89873 \\
+    timeSVD++ f200, $\lambda=0{,}008$ & 0,89701 & 0,89794 & 0,89102 & 0,89052 \\
+    kNN & 0,93719 & 0,93811 & 0,93001 & 0,92858 \\
+    kNN trên residual SVD++ & 0,92480 & 0,92546 & 0,91610 & 0,91550 \\
+    RBM 100 & 0,92104 & 0,92142 & 0,91817 & 0,91723 \\
+    RBM 200 & 0,91957 & 0,92003 & 0,91584 & 0,91477 \\
+    BPMF 100 & 0,89684 & 0,89764 & 0,89007 & 0,88937 \\
+    BPMF 200 & 0,89611 & 0,89697 & 0,88932 & 0,88853 \\
+    Autoencoder (dropout 0.8) & 0,91129 & 0,91183 & 0,90916 & 0,90876 \\
+    Autoencoder (dropout 0.5) & 0,91187 & 0,91261 & 0,90968 & 0,90946 \\
+    Flipped SVD++ & 0,91338 & 0,91385 & -- & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \caption{Kết quả blend. ``Classic'' là 12 predictor không thuộc BPMF và autoencoder; ``all'' là 16.}
+  \label{tab:netflix_blend}
+  \begin{tabular}{@{}llcc@{}}
+    \toprule
+    \textbf{Blend} & \textbf{Tập chấm} & \textbf{Ridge} & \textbf{GBDT} \\
+    \midrule
+    9 predictor cổ điển (trước khi tune) & Probe B & 0,89569 & 0,89270 \\
+    thêm autoencoder, BPMF, flipped SVD++ & Probe B & 0,88593 & 0,88393 \\
+    \midrule
+    Classic (12) & Quiz & 0,88467 & 0,88200 \\
+    Classic (12) & Test & 0,88392 & 0,88113 \\
+    All (16) & Quiz & 0,87676 & 0,87476 \\
+    \textbf{All (16)} & \textbf{Test} & 0,87602 & \textbf{0,87398} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+So với Cinematch trên test (0,9525), blend tốt nhất cải thiện $8{,}24\%$, đội thắng $10{,}06\%$: \textbf{nhóm không đạt 0,8567}, còn cách 0,0173. Khi tune trên nửa A, giảm $\lambda$ factor từ 0,015 xuống 0,008 có lợi rõ (timeSVD++ f200: $0{,}90484 \to 0{,}89701$), còn đổi số láng giềng, shrinkage của kNN hay dropout của autoencoder không có lợi. Các lần thử $\lambda$ được chạy tới 40 epoch so với trần 30 của bản gốc, nên mức lợi này trộn cả ảnh hưởng của số epoch.
+
+% ============================================================
+% 5. ANALYSIS
+% ============================================================
+\section{Phân tích chuyên sâu (Analysis)}
+
+\subsection{Phân tích Ablation: Vai trò của Teleportation ($\alpha$) trên Dead-end Component}
+
+Để kiểm chứng tầm quan trọng của bước teleportation trong PageRank, nhóm khảo sát biến thiên xác suất $\alpha \in \{0{,}00;\; 0{,}05;\; 0{,}10;\; 0{,}15;\; 0{,}50;\; 1{,}00\}$ trên đồ thị Hình 18.2b (cụm $\{1, 2, 3\}$ có cạnh dẫn vào dead-end component $\{4, 5, 6\}$).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[t]{0.52\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.88]
+      % Axes
+      \draw[->, thick] (0,0) -- (6.2,0) node[right, font=\scriptsize\sffamily] {$\alpha$};
+      \draw[->, thick] (0,0) -- (0,4.2) node[above, font=\scriptsize\sffamily] {Tổng xác suất dừng};
+      % Grid & ticks
+      \foreach \y/\lbl in {0/0\%, 1/25\%, 2/50\%, 3/75\%, 4/100\%} {
+        \draw[gray!25] (0,\y) -- (6,\y);
+        \node[left, font=\scriptsize\sffamily] at (0,\y) {\lbl};
+      }
+      \foreach \x/\lbl in {0/0.0, 1/0.05, 2/0.10, 3/0.15, 4.5/0.50, 5.8/1.0} {
+        \draw (\x,0) -- (\x,-0.08);
+        \node[below, font=\scriptsize\sffamily] at (\x,-0.08) {\lbl};
+      }
+      % Curve 1: Dead-end component {4,5,6}
+      \draw[AccentOrange, very thick] (0,4.00) -- (1,3.744) -- (2,3.526) -- (3,3.338) -- (4.5,2.516) -- (5.8,2.00);
+      \foreach \x/\y in {0/4.00, 1/3.744, 2/3.526, 3/3.338, 4.5/2.516, 5.8/2.00}
+        \fill[AccentOrange] (\x,\y) circle (2.2pt);
+      \node[font=\scriptsize\sffamily\bfseries, color=AccentOrange] at (3.2, 3.85) {Cụm bẫy $\{4,5,6\}$};
+
+      % Curve 2: Regular nodes {1,2,3}
+      \draw[PrimaryBlue, very thick] (0,0.00) -- (1,0.256) -- (2,0.474) -- (3,0.662) -- (4.5,1.484) -- (5.8,2.00);
+      \foreach \x/\y in {0/0.00, 1/0.256, 2/0.474, 3/0.662, 4.5/1.484, 5.8/2.00}
+        \fill[PrimaryBlue] (\x,\y) circle (2.2pt);
+      \node[font=\scriptsize\sffamily\bfseries, color=PrimaryBlue] at (3.0, 1.05) {Cụm thường $\{1,2,3\}$};
+    \end{tikzpicture}
+    \caption{Phân bố khối xác suất PageRank theo $\alpha$ (Hình 18.2b).}
+    \label{fig:alpha_curve}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[t]{0.45\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.68]
+      % Heatmap-like Co-clustering block visualization (Fig 18.6a)
+      \fill[LightBlueBg] (0,3) rectangle (3,6);
+      \fill[LightOrangeBg] (3,0) rectangle (6,3);
+      \draw[gray!60] (0,0) grid (6,6);
+      \draw[PrimaryBlue, very thick] (0,3) rectangle (3,6);
+      \draw[AccentOrange, very thick] (3,0) rectangle (6,3);
+      % Row labels (U1, U4, U6, U2, U3, U5 from top to bottom)
+      \foreach \y/\u in {5.5/U1, 4.5/U4, 3.5/U6, 2.5/U2, 1.5/U3, 0.5/U5}
+        \node[left, font=\scriptsize\sffamily\bfseries] at (0,\y) {\u};
+      % Col labels
+      \foreach \x/\m in {0.5/Gla, 1.5/Ben, 2.5/Spa, 3.5/God, 4.5/Goo, 5.5/Sca}
+        \node[above, font=\scriptsize\sffamily\bfseries] at (\x,6) {\m};
+      % Filled entries in Co-cluster A
+      \foreach \x/\y in {0.5/5.5, 2.5/5.5, 1.5/4.5, 2.5/4.5, 0.5/3.5, 1.5/3.5}
+        \node[font=\scriptsize\sffamily\bfseries, color=PrimaryBlue] at (\x,\y) {1};
+      % Filled entries in Co-cluster B
+      \foreach \x/\y in {3.5/2.5, 5.5/2.5, 3.5/1.5, 4.5/1.5, 4.5/0.5, 5.5/0.5}
+        \node[font=\scriptsize\sffamily\bfseries, color=AccentOrange] at (\x,\y) {1};
+      % Cross-cluster cut edges (2 entries)
+      \node[font=\scriptsize\sffamily\bfseries, color=red!80!black] at (4.5,5.5) {1*};
+      \node[font=\scriptsize\sffamily\bfseries, color=red!80!black] at (0.5,1.5) {1*};
+    \end{tikzpicture}
+    \caption{Trực quan hóa ma trận Co-Clustering (Hình 18.6a; dấu \texttt{1*} là 2 cạnh cắt).}
+    \label{fig:coclust_map}
+  \end{subfigure}
+  \caption{Trực quan hóa phân tích Ablation cho PageRank và cấu trúc khối của Co-Clustering.}
+\end{figure}
+
+Từ Hình~\ref{fig:alpha_curve}, ta rút ra ba kết luận quan trọng:
+\begin{itemize}
+  \item \textbf{Loại bỏ teleportation ($\alpha = 0$):} Toàn bộ $100\%$ khối xác suất bị hút sạch vào dead-end component $\{4, 5, 6\}$ ($\pi(4)=\pi(5)=\pi(6)=0{,}3333$), trong khi các nút ngoài bẫy $\{1, 2, 3\}$ rơi về $0{,}0000$ sau 39 vòng lặp, làm hỏng hoàn toàn thứ hạng toàn cục.
+  \item \textbf{Giá trị khuyến nghị ($\alpha = 0{,}10$):} Khôi phục $11{,}85\%$ khối xác suất cho cụm $\{1, 2, 3\}$ và rút ngắn thời gian hội tụ còn $32$ vòng lặp, đảm bảo tính duy nhất và độc lập với trạng thái khởi tạo.
+  \item \textbf{Hiệu ứng làm trơn khi $\alpha$ tăng lớn:} Khi $\alpha = 0{,}50$ hội tụ rất nhanh (16 vòng lặp) nhưng làm phẳng độ chênh lệch; tại $\alpha = 1{,}00$, mọi đỉnh đều bằng $1/6 = 0{,}1667$, triệt tiêu hoàn toàn thông tin đồ thị liên kết.
+\end{itemize}
+
+\subsection{Phân tích lỗi và Ví dụ đầu ra tốt / xấu}
+
+Bảng~\ref{tab:error_cases} đối chiếu các tình huống đầu ra tốt và đầu ra xấu (lỗi điển hình) được đề cập trong Chương 18, từ đó làm rõ ranh giới hiệu quả của từng phương pháp.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Phân tích ví dụ đầu ra tốt và lỗi điển hình trên các bài toán Mining Web Data.}
+  \label{tab:error_cases}
+  \begin{tabular}{@{}p{2.7cm}p{5.5cm}p{6.4cm}@{}}
+    \toprule
+    \textbf{Bài toán} & \textbf{Ví dụ đầu ra tốt} & \textbf{Ví dụ đầu ra xấu / Nguyên nhân lỗi} \\
+    \midrule
+    Web Search \& Ranking & Kết hợp $\text{IRScore}$ và $\text{PageRank}$ loại bỏ trang nhồi từ khóa ẩn (\emph{content-spamming}) nhờ uy tín liên kết thấp. & \textbf{Googlewashing:} Nhiều trang phối hợp gán anchor text ``miserable failure'' trỏ về tiểu sử một cựu Tổng thống Mỹ khiến kết quả tìm kiếm bị lệch hài hước. \\
+    \addlinespace[0.25em]
+    Recommender Systems & Dùng \textbf{Ratings} trên Hình 18.4a nhận ra $U_1$ và $U_3$ trái ngược gu phim ($\text{Pearson} = -0{,}9864$, co-rated $= -1{,}0000$). & Dùng \textbf{Positive-only} trên Hình 18.4b biến mọi ô khác rỗng thành 1, làm hệ thống đánh đồng $U_1$ và $U_3$ là tương đồng ($\text{Cosine} = 0{,}6667$). \\
+    \addlinespace[0.25em]
+    Web Crawling & Dùng BFS + giới hạn độ dài URL thu thập được các trang uy tín cao và thoát khỏi trang thương mại tạo URL động. & Không chặn \textbf{Spider Traps} hoặc dùng DFS: crawler bị kẹt mãi vào chuỗi \texttt{/page1/page2/page3...} của một tên miền duy nhất. \\
+    \addlinespace[0.25em]
+    Web Usage Mining & Tách phiên chính xác nhờ cookies tạo chuỗi Click-streams sạch cho mô hình Markov/HMM phát hiện truy cập bất thường. & Người dùng tắt cookies vì quyền riêng tư: chỉ còn IP (nhiều người dùng chung NAT/Wi-Fi), dẫn tới trộn lẫn phiên và nhiễu mẫu duyệt. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Phân tích thực nghiệm Netflix Prize}
+
+\paragraph{Ablation (GBDT, probe B).} Thêm lần lượt vào blend 9 predictor cổ điển (0,89270): autoencoder lợi 0,00479, BPMF lợi 0,00462, flipped SVD++ chỉ 0,00018; thêm cả ba lợi 0,00877. Autoencoder đứng một mình yếu hơn timeSVD++ nhưng đóng góp cho blend ngang BPMF: giá trị trong blend phụ thuộc cả độ khác biệt, không chỉ độ chính xác.
+
+\paragraph{Vì sao chưa đạt 0,8567.} Bảng~\ref{tab:gap} đặt kết quả của nhóm cạnh các mốc đã công bố.
+
+\begin{table}[htbp]
+  \centering
+  \footnotesize
+  \caption{Thang mốc trên \emph{quiz}, tổng chênh 0,0194. Đây là so sánh giữa các hệ thống khác nhau, \emph{không} phải phân rã nhân quả cộng tính.}
+  \label{tab:gap}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    \textbf{Mốc} & \textbf{RMSE quiz} & \textbf{Bước} \\
+    \midrule
+    Blend all GBDT của nhóm, 16 predictor & 0,87476 & -- \\
+    Một predictor tốt nhất của Pragmatic Theory \cite{piotte2009} & 0,8713 & 0,0035 \\
+    Progress Prize 2007, 107 predictor \cite{piotte2009} & 0,8712 & 0,0001 \\
+    GBDT của BellKor trên 454 predictor \cite{koren2009bk} & 0,8603 & 0,0109 \\
+    Blend cuối của đội thắng \cite{piotte2009} & 0,8554 & 0,0049 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Các yếu tố dưới đây đối chiếu tài liệu với code của nhóm; mức đóng góp của từng yếu tố vào khoảng cách \textbf{chưa được đo riêng}:
+\begin{itemize}
+  \item \textbf{Mô hình đơn yếu hơn:} predictor tốt nhất của nhóm là BPMF 200 (quiz 0,88932); timeSVD++ f200 (0,89102) chỉ khoảng ngang bản f=20 của BellKor (0,8914), trong khi bản f=200 của họ đạt 0,8814 \cite{koren2009bk}. Nguyên nhân \emph{suy đoán}: mọi learning rate (kể cả bias) đều giảm theo hệ số 0,9 mỗi epoch, regularization khác, nhiều mô hình chạm trần 30 epoch; cả hai RBM tốt nhất ngay ở epoch 5.
+  \item \textbf{Thiếu tín hiệu:} không cài \emph{frequency bias} (số rating người dùng chấm trong cùng ngày) và day-specific factor; frequency đưa baseline của BellKor từ 0,9555 xuống 0,9278, dù phần lớn lợi ích mất đi khi đã có interaction term \cite{koren2009bk,piotte2009}.
+  \item \textbf{Ít và kém đa dạng:} 16 predictor, phần lớn cùng họ Matrix Factorization, so với 454 predictor của BellKor \cite{koren2009bk} và khoảng hơn 800 prediction set trong blend cuối \cite{toscher2009}.
+  \item \textbf{Blend đơn giản:} một tầng ridge rồi GBDT, mỗi mô hình dừng theo RMSE riêng, chỉ một chuỗi residual; đội thắng tối ưu predictor theo blend và dùng neural network, nhiều tầng \cite{toscher2009}, lại gộp ba đội phát triển độc lập.
+\end{itemize}
+
+\paragraph{BellKor's Pragmatic Chaos và The Ensemble.} Hai đội cùng đạt test 0,8567 và đội thắng nhờ nộp sớm hơn 20 phút \cite{sill2010,feuerverger2012}. BellKor's Pragmatic Chaos là liên minh ba đội dùng nhiều sub-blend (neural network, GBDT) \cite{koren2009bk,toscher2009}; The Ensemble là liên minh mở khoảng 30 người, dùng thêm Feature-Weighted Linear Stacking (weight của mỗi mô hình phụ thuộc tuyến tính vào meta-feature) \cite{sill2010,sill2009}. Trộn 50/50 prediction của hai đội cho test 0,8555 \cite{feuerverger2012}.
+
+\paragraph{Giới hạn.} Replica rất nhỏ; label quiz/test không chính thức; số probe B \textbf{không so sánh được} với 0,8567; chỉ một seed, một cách chia A/B, không có khoảng tin cậy; nửa A dùng cho cả early stopping, tuning và fit blend; hyperparameter ban đầu đặt theo trí nhớ về tài liệu và chỉ tune lại một phần nhỏ; chỉ đo RMSE, không đánh giá top-$k$, diversity hay cold start.
+
+% ============================================================
+% 6. CONCLUSION
+% ============================================================
+\section{Kết luận và Hướng phát triển (Conclusion)}
+
+Báo cáo đã hệ thống hóa toàn diện bốn trụ cột của Mining Web Data từ Chương 18 \cite{aggarwal2015} và kiểm chứng giải tích các cơ chế cốt lõi trên các bài toán chuẩn. Những kết luận chính gồm:
+\begin{enumerate}
+  \item Dữ liệu Web chia thành hai nhánh bổ trợ \textbf{Web Content} và \textbf{Web Usage}, tái sử dụng đồng bộ hầu hết các kỹ thuật nền tảng của môn Khai phá và Phân tích Dữ liệu (Text, Graph, Clustering, Classification, Sequence Mining).
+  \item Trong thu thập và tìm kiếm, chiến lược BFS, lọc trùng bằng \textbf{Shingling} ($k \in [5, 10]$) và xếp hạng liên kết (\textbf{PageRank} có teleportation $\alpha \approx 0{,}10$, \textbf{HITS}) đóng vai trò then chốt giúp cân bằng hiệu năng và chống Web Spam.
+  \item Trong hệ thống gợi ý, việc bảo toàn thông tin đánh giá âm/dương (Ratings) và áp dụng \textbf{Co-Clustering} hoặc \textbf{Matrix Factorization} có điều chuẩn giải quyết hiệu quả bài toán dữ liệu cực thưa mà SVD chuẩn không xử lý trực tiếp được.
+  \item Trên Netflix Prize, blending các mô hình đa dạng cải thiện rõ so với mô hình đơn (test 0,88853 của BPMF 200 xuống 0,87398), nhưng replica quy mô nhỏ chưa đạt 0,8567.
+\end{enumerate}
+
+\textbf{Hướng tiếp theo cho thực nghiệm:} sửa lịch learning rate của timeSVD++; thêm frequency bias và day-specific factor; train quá trần 30 epoch và tune theo blend RMSE; tạo thêm predictor đa dạng (residual chaining); thử FWLS và neural network blender; đối chiếu label với \texttt{judging.txt} chính thức nếu có nguồn hợp lệ.
+
+\textbf{Hướng phát triển mở rộng (Bổ sung ngoài giáo trình):} Trong bối cảnh Web hiện đại, các hướng nghiên cứu mở cần tiếp tục giải quyết gồm: (i) đối phó với \textbf{Cold-Start} và hiệu ứng bong bóng lọc (\emph{Filter Bubble}) trong hệ gợi ý; (ii) áp dụng \textbf{Graph Neural Networks (GNN)} và \textbf{Deep Learning} cho xếp hạng ngữ nghĩa và gợi ý theo phiên; và (iii) kết hợp \textbf{Privacy-Preserving Data Mining} khi trình duyệt ngày càng hạn chế cookies bên thứ ba.
+
+% ============================================================
+% 7. MEMBER CONTRIBUTIONS
+% ============================================================
+\section{Đóng góp của các thành viên}
+
+Bảng~\ref{tab:contrib} trình bày phân công nhiệm vụ cụ thể của bốn thành viên trong quá trình đọc tài liệu, xây dựng slide seminar và hoàn thiện báo cáo.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Phân công nhiệm vụ và đóng góp của các thành viên trong nhóm.}
+  \label{tab:contrib}
+  \begin{tabular}{@{}llp{8.2cm}c@{}}
+    \toprule
+    \textbf{Họ và tên} & \textbf{MSSV} & \textbf{Phần phụ trách chính} & \textbf{Đóng góp} \\
+    \midrule
+    Lê Trung Đức & 24022293 & \textbf{Mục 1:} Tổng quan dữ liệu Web, vị trí trong môn học, BasicCrawler, Preferential Crawlers, Multiple Threads, Spider Traps và Shingling; biên tập báo cáo. & 25\% \\
+    \addlinespace[0.25em]
+    Bùi Tiến Dũng & 24022299 & \textbf{Mục 2:} Search Engine Indexing, Query Processing, IRScore, Web Spam, PageRank, Topic-Sensitive PageRank, SimRank và thuật toán HITS. & 25\% \\
+    \addlinespace[0.25em]
+    Đinh Ích Minh Hoàng & 24022335 & \textbf{Mục 3:} Recommender Systems, Utility Matrix, Content-Based, User-Based \& Item-Based CF, Graph-Based, Adapted $k$-Means, Co-Clustering, SVD và Matrix Factorization. & 25\% \\
+    \addlinespace[0.25em]
+    Nguyễn Việt Hà & 24022317 & \textbf{Mục 4:} Web Usage Mining (NCSA logs, tiền xử lý Click-streams, 4 ứng dụng), tổng hợp phương pháp đánh giá, các vấn đề mở và tổng kết. & 25\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ============================================================
+% REFERENCES (Chapter 18 sources, then Netflix Prize sources)
+% ============================================================
+\begin{thebibliography}{99}
+\small
+\bibitem{aggarwal2015} C. C. Aggarwal, \textit{Data Mining: The Textbook}, Chapter 18: Mining Web Data, pp. 589--616, Springer International Publishing, 2015.
+\bibitem{brin1998} S. Brin and L. Page, ``The anatomy of a large-scale hypertextual web search engine,'' \textit{Computer Networks}, vol. 30, no. 1--7, pp. 107--117, 1998.
+\bibitem{page1998} L. Page, S. Brin, R. Motwani, and T. Winograd, ``The PageRank citation engine: Bringing order to the web,'' Technical Report 1999-0120, Stanford University, 1998.
+\bibitem{kleinberg1999} J. Kleinberg, ``Authoritative sources in a hyperlinked environment,'' \textit{Journal of the ACM (JACM)}, vol. 46, no. 5, pp. 604--632, 1999.
+\bibitem{haveliwala2002} T. H. Haveliwala, ``Topic-sensitive PageRank,'' in \textit{Proc. World Wide Web Conference (WWW)}, pp. 517--526, 2002.
+\bibitem{jeh2003} G. Jeh and J. Widom, ``SimRank: A measure of structural-context similarity,'' in \textit{Proc. ACM KDD Conference}, pp. 538--543, 2003.
+\bibitem{sarwar2001} B. Sarwar, G. Karypis, J. Konstan, and J. Riedl, ``Item-based collaborative filtering recommendation algorithms,'' in \textit{Proc. World Wide Web Conference (WWW)}, pp. 285--295, 2001.
+\bibitem{koren2009} Y. Koren, R. Bell, and C. Volinsky, ``Matrix factorization techniques for recommender systems,'' \textit{IEEE Computer}, vol. 42, no. 8, pp. 30--37, 2009.
+\bibitem{chakrabarti2003} S. Chakrabarti, \textit{Mining the Web: Discovering Knowledge from Hypertext Data}, Morgan Kaufmann, 2003.
+\bibitem{liu2007} B. Liu, \textit{Web Data Mining: Exploring Hyperlinks, Contents, and Usage Data}, Springer, 2007.
+\bibitem{manning2008} C. D. Manning, P. Raghavan, and H. Schütze, \textit{Introduction to Information Retrieval}, Cambridge University Press, 2008.
+\bibitem{leskovec2012} J. Leskovec, A. Rajaraman, and J. D. Ullman, \textit{Mining of Massive Datasets}, Cambridge University Press, 2012.
+\bibitem{koren2009bk} Y. Koren, ``The BellKor solution to the Netflix Grand Prize,'' 2009. \url{https://www.asc.ohio-state.edu/statistics/statgen/joul_aut2009/BellKor.pdf}
+\bibitem{toscher2009} A. Töscher, M. Jahrer, and R. Bell, ``The BigChaos solution to the Netflix Grand Prize,'' 2009. \url{https://www.asc.ohio-state.edu/statistics/statgen/joul_aut2009/BigChaos.pdf}
+\bibitem{piotte2009} M. Piotte and M. Chabbert, ``The Pragmatic Theory solution to the Netflix Grand Prize,'' 2009. \url{https://www.asc.ohio-state.edu/statistics/statgen/joul_aut2009/PragmaticTheory.pdf}
+\bibitem{gtakacs} \texttt{gtakacs/netflix\_prize}, GitHub. \url{https://github.com/gtakacs/netflix_prize}
+\bibitem{koren2008} Y. Koren, ``Factorization meets the neighborhood,'' in \textit{Proc. ACM KDD Conference}, 2008.
+\bibitem{koren2009t} Y. Koren, ``Collaborative filtering with temporal dynamics,'' in \textit{Proc. ACM KDD Conference}, 2009.
+\bibitem{salakhutdinov2007} R. Salakhutdinov, A. Mnih, and G. Hinton, ``Restricted Boltzmann machines for collaborative filtering,'' in \textit{Proc. ICML}, 2007.
+\bibitem{salakhutdinov2008} R. Salakhutdinov and A. Mnih, ``Bayesian probabilistic matrix factorization using MCMC,'' in \textit{Proc. ICML}, 2008.
+\bibitem{kuchaiev2017} O. Kuchaiev and B. Ginsburg, ``Training deep autoencoders for collaborative filtering,'' 2017.
+\bibitem{sill2010} J. Sill, ``Recommend a movie, win a million bucks,'' \textit{Engineering \& Science} (Caltech), Spring 2010. \url{https://calteches.library.caltech.edu/4333/1/Netflix.pdf}
+\bibitem{sill2009} J. Sill, G. Takács, L. Mackey, and D. Lin, ``Feature-weighted linear stacking,'' arXiv:0911.0460, 2009. \url{https://arxiv.org/pdf/0911.0460}
+\bibitem{feuerverger2012} A. Feuerverger, Y. He, and S. Khatri, ``Statistical significance of the Netflix challenge,'' \textit{Statistical Science}, vol. 27, no. 2, 2012. \url{https://arxiv.org/pdf/1207.5649}
+\end{thebibliography}
+
+% ============================================================
+% APPENDIX
+% ============================================================
+\clearpage
+\appendix
+\section{Phụ lục: Bảng số liệu kiểm chứng chi tiết}
+
+\subsection{Bảng phân bố xác suất dừng PageRank theo $\alpha$ trên Hình 18.2b}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Chi tiết vector xác suất dừng $\boldsymbol{\pi}$ và số vòng lặp hội tụ ($\|\Delta\boldsymbol{\pi}\|_1 < 10^{-8}$) trên Hình 18.2b.}
+  \begin{tabular}{@{}ccccccccc@{}}
+    \toprule
+    $\alpha$ & \textbf{Vòng lặp} & $\pi(1)$ & $\pi(2)$ & $\pi(3)$ & $\pi(4)$ & $\pi(5)$ & $\pi(6)$ & $\sum_{i=1}^3 \pi(i)$ \\
+    \midrule
+    0,00 & 39 & 0,0000 & 0,0000 & 0,0000 & 0,3333 & 0,3333 & 0,3333 & 0,0000 \\
+    0,05 & 35 & 0,0204 & 0,0180 & 0,0255 & 0,3153 & 0,3129 & 0,3079 & 0,0639 \\
+    \textbf{0,10} & \textbf{32} & \textbf{0,0378} & \textbf{0,0337} & \textbf{0,0470} & \textbf{0,2997} & \textbf{0,2955} & \textbf{0,2864} & \textbf{0,1185} \\
+    0,15 & 29 & 0,0528 & 0,0474 & 0,0653 & 0,2859 & 0,2806 & 0,2680 & 0,1655 \\
+    0,50 & 16 & 0,1183 & 0,1129 & 0,1398 & 0,2204 & 0,2151 & 0,1935 & 0,3710 \\
+    1,00 & 1 & 0,1667 & 0,1667 & 0,1667 & 0,1667 & 0,1667 & 0,1667 & 0,5000 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Ma trận tiện ích chuẩn $6 \times 6$ (Hình 18.4a trong giáo trình)}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Ma trận Ratings-based Utility (thang $1\text{--}5$) với 14 ô đã biết và trung bình theo từng người dùng.}
+  \begin{tabular}{@{}lccccccc@{}}
+    \toprule
+    \textbf{User} & \textbf{Gladiator} & \textbf{Godfather} & \textbf{Ben-Hur} & \textbf{Goodfellas} & \textbf{Scarface} & \textbf{Spartacus} & \textbf{Mean $\hat{r}_i$} \\
+    \midrule
+    $U_1$ & 1 & -- & -- & 5 & -- & 2 & 2,667 \\
+    $U_2$ & -- & 5 & -- & -- & 4 & -- & 4,500 \\
+    $U_3$ & 5 & 3 & -- & 1 & -- & -- & 3,000 \\
+    $U_4$ & -- & -- & 3 & -- & -- & 4 & 3,500 \\
+    $U_5$ & -- & -- & -- & 3 & 5 & -- & 4,000 \\
+    $U_6$ & 5 & -- & 4 & -- & -- & -- & 4,500 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\end{document}

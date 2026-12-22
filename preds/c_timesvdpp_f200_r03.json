@@ -1,0 +1,9 @@
+{
+  "rmse_A": 0.9171871201630566,
+  "rmse_B": 0.9178223833217047,
+  "model": "timesvdpp",
+  "factors": 200,
+  "epochs": 39,
+  "seed": 0,
+  "epoch_seconds": 45.3
+}

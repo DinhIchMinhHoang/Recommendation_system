@@ -1,0 +1,12 @@
+{
+  "rmse_A": 0.9118736066668413,
+  "rmse_B": 0.9126083501031046,
+  "model": "autoencoder",
+  "hidden": 512,
+  "code": 1024,
+  "dropout": 0.5,
+  "epochs": 12,
+  "batch": 256,
+  "lr": 0.0003,
+  "seed": 0
+}

@@ -1,0 +1,11 @@
+{
+  "rmse_A": NaN,
+  "rmse_B": NaN,
+  "model": "rbm",
+  "hidden": 100,
+  "epochs": 5,
+  "T": 1,
+  "batch": 500,
+  "lr": 0.01,
+  "seed": 0
+}

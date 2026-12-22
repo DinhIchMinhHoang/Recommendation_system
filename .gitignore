@@ -1,0 +1,13 @@
+data/*
+!data/README.md
+cache*/
+preds*/*
+!preds*/*.json
+__pycache__/
+.pytest_cache/
+*.bak
+*.aux
+*.log
+*.out
+*.toc
+Slide*.pdf

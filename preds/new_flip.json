@@ -1,0 +1,9 @@
+{
+  "rmse_A": 0.9133798206092575,
+  "rmse_B": 0.9138520462378709,
+  "model": "flip_svdpp",
+  "factors": 50,
+  "epochs": 24,
+  "seed": 0,
+  "epoch_seconds": 27.3
+}

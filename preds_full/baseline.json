@@ -1,0 +1,9 @@
+{
+  "rmse_A": NaN,
+  "rmse_B": NaN,
+  "model": "baseline",
+  "factors": 0,
+  "epochs": 11,
+  "seed": 0,
+  "epoch_seconds": 0.8
+}

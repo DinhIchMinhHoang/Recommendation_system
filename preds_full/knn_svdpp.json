@@ -1,0 +1,9 @@
+{
+  "rmse_A": NaN,
+  "rmse_B": NaN,
+  "model": "knn",
+  "k": 30,
+  "shrink": 100,
+  "residual_from": "cache_full/models/svdpp_f200.npz",
+  "sim_seconds": 126.6
+}

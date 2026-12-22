@@ -1,0 +1,9 @@
+{
+  "rmse_A": NaN,
+  "rmse_B": NaN,
+  "model": "timesvdpp",
+  "factors": 50,
+  "epochs": 30,
+  "seed": 0,
+  "epoch_seconds": 15.2
+}

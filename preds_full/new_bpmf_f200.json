@@ -1,0 +1,11 @@
+{
+  "rmse_A": NaN,
+  "rmse_B": NaN,
+  "model": "bpmf",
+  "factors": 200,
+  "iters": 80,
+  "burn": 15,
+  "averaged": 65,
+  "seed": 0,
+  "iter_seconds": 21.6
+}

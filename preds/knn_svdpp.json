@@ -1,0 +1,9 @@
+{
+  "rmse_A": 0.9247979272350498,
+  "rmse_B": 0.9254586086892604,
+  "model": "knn",
+  "k": 30,
+  "shrink": 100,
+  "residual_from": "cache/models/svdpp_f200.npz",
+  "sim_seconds": 128.6
+}

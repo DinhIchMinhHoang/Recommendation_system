@@ -1,0 +1,520 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\setmonofont[Scale=0.88]{Consolas}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,booktabs,longtable,array,xurl}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepackage[hidelinks]{hyperref}
+\renewcommand{\abstractname}{Tóm tắt}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\emergencystretch=2em
+\newcommand{\hr}{\hat r_{ui}}
+
+\title{Netflix Prize: dựng lại lời giải, thử cải tiến, và vì sao chưa đạt 0.8567\\[4pt]\large Báo cáo nghiên cứu về recommender system}
+\author{}
+\date{Tháng 12/2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Project dựng một phiên bản thu nhỏ của lời giải Netflix Prize (collaborative filtering và blending), rồi thêm ba model khác.
+Blend tốt nhất gồm 16 predictor đạt \textbf{test RMSE 0.87398} (quiz 0.87476), cải thiện \textbf{8.24\%} so với Cinematch.
+Blend chỉ gồm các method cổ điển đạt 0.88113.
+\textbf{Mốc 0.8567 của BellKor's Pragmatic Chaos không đạt được}; khoảng cách trên test là 0.0173.
+Label quiz/test dùng để chấm là label không chính thức (mục~\ref{sec:protocol}).
+Báo cáo trình bày các method, mọi thử nghiệm kể cả thất bại, giới hạn, và phân tích lời giải thắng dựa trên ba paper gốc.
+\end{abstract}
+\tableofcontents
+
+\section{Kiến thức nền}
+Recommender system đề xuất item phù hợp cho từng user. Theo slide bài giảng của môn học~\cite{slide}, có hai cách đặt bài toán:
+\textbf{rating prediction} (dự đoán giá trị ô trống trong ma trận user--item, còn gọi là matrix completion) và
+\textbf{top-$k$ ranking} (chỉ cần thứ tự). Các hướng chính gồm collaborative filtering (CF), content-based, knowledge-based và hybrid/ensemble.
+Ngoài độ chính xác còn có các mục tiêu như novelty, serendipity, diversity, long-tail và fairness.
+Hai khó khăn điển hình là dữ liệu thưa (sparsity) và cold start.
+
+Project này chỉ làm CF và rating prediction. \textbf{Explicit feedback} là số sao 1--5.
+\textbf{Implicit feedback} là việc biết user đã chọn chấm phim nào, kể cả khi không biết số sao.
+Thước đo duy nhất là
+\[\mathrm{RMSE}=\sqrt{\tfrac1n\textstyle\sum_{(u,i)}(r_{ui}-\hr)^2}.\]
+RMSE thấp không bảo đảm chất lượng top-$k$ tốt; project không đo ranking.
+
+\section{Netflix Prize}
+Cuộc thi bắt đầu năm 2006, giải 1 triệu USD cho đội cải thiện ít nhất 10\% RMSE so với Cinematch của Netflix.
+Dữ liệu gồm 100\,480\,507 rating của 480\,189 user cho 17\,770 phim, mỗi rating có ngày~\cite{slide,koren09}.
+
+\begin{itemize}
+\item \textbf{Training set}: các rating công khai.
+\item \textbf{Probe set} (1\,408\,395 rating): nằm trong training data, có label, phân bố giống qualifying, để các đội tự đánh giá.
+\item \textbf{Qualifying set} (2\,817\,131 cặp user--phim--ngày): label bị giấu. Gồm \textbf{quiz} (1\,408\,342, hiện trên leaderboard) và
+\textbf{test} (1\,408\,789, quyết định người thắng). Đội thi không biết cặp nào thuộc nửa nào.
+\end{itemize}
+
+Probe và qualifying lấy từ các rating mới nhất của mỗi user (tối đa 9 rating mỗi user)~\cite{koren09}, nên bài toán là dự đoán tương lai từ quá khứ.
+Các mốc: Cinematch 0.9514 trên quiz~\cite{koren09}, 0.9525 trên test; đội thắng đạt 0.8554 trên quiz~\cite{pt09} và 0.8567 trên test.
+Hai số test (0.9525 và 0.8567) lấy theo tài liệu project (nguồn gốc là kết quả công bố của cuộc thi); ba paper đã đọc không in chúng.
+
+\section{Protocol của project}\label{sec:protocol}
+\subsection{Lần chạy 1: train không gồm probe}
+Train trên 99\,072\,112 rating (toàn bộ trừ probe). Probe được chia ngẫu nhiên làm đôi (seed 0):
+\textbf{nửa A} dùng cho early stopping, chọn hyperparameter và fit blend; \textbf{nửa B} chỉ để báo cáo (\texttt{rmse\_B}).
+Cặp (user, phim) của probe và qualifying được dùng làm implicit feedback không kèm rating; đề thi công khai thông tin này.
+
+Số trên nửa B vẫn hiển thị trong lúc làm việc. Không hyperparameter nào được chọn theo nó, nhưng có một ngoại lệ:
+flipped SVD++ bị loại khỏi lần chấm test vì ablation trên nửa B cho thấy nó gần như không đóng góp.
+
+\subsection{Lần chạy 2: train gồm cả probe, dự đoán qualifying}
+\begin{enumerate}
+\item Train lại mỗi model với probe nằm trong train, dùng đúng số epoch mà lần chạy 1 đã chọn trên nửa A.
+Riêng autoencoder giảm learning rate tại đúng các epoch đã giảm ở lần 1 (\texttt{HALVE\_AFTER}).
+\item Fit blend trên prediction probe của lần chạy 1 (toàn bộ probe, cả A và B), rồi áp lên prediction qualifying.
+\item Đọc label qualifying sau cùng, chỉ để tính điểm (\texttt{src/final.py}).
+\end{enumerate}
+
+\textbf{Nguồn label quiz/test.} File \texttt{qual\_ratings.csv.gz} lấy từ GitHub \texttt{gtakacs/netflix\_prize}~\cite{gt}.
+Đây là label \textbf{không chính thức}: repo không có license và file chưa được đối chiếu với \texttt{judging.txt} chính thức.
+Cờ \texttt{is\_test} trong file bị đảo so với README của repo: \texttt{is\_test == 0} mới là test (1\,408\,789 dòng).
+Code kiểm tra đúng kích thước hai nửa; baseline đạt test 0.97907, gần số trên probe.
+Label chỉ được đọc sau khi mọi lựa chọn đã chốt.
+
+\section{Các method}
+Ký hiệu: $\mu$ trung bình toàn cục, $b_u,b_i$ bias của user và phim, $q_i,p_u$ vector ẩn. Prediction được clip về $[1,5]$.
+
+\subsection{Baseline}
+Trực giác: tách xu hướng ``user chấm rộng tay'' và ``phim được khen chung'' trước khi học sở thích riêng.
+\[\hr=\mu+b_u+b_i,\qquad b_u\leftarrow b_u+\gamma(e_{ui}-\lambda b_u),\quad e_{ui}=r_{ui}-\hr.\]
+SGD với $\gamma=0.007$, $\lambda=0.005$ (\texttt{mf.py --model baseline}).
+\texttt{knn.py} và autoencoder dùng baseline tính bằng trung bình có shrinkage ($\lambda_i=25$, $\lambda_u=10$).
+
+\subsection{SVD (matrix factorization)}
+Mỗi phim và user là một vector ẩn; tích vô hướng đo độ hợp nhau.
+\[\hr=\mu+b_u+b_i+q_i^{\top}p_u,\quad q_i\leftarrow q_i+\gamma(e_{ui}p_u-\lambda q_i),\quad p_u\leftarrow p_u+\gamma(e_{ui}q_i-\lambda p_u).\]
+Chỉ fit trên ô đã biết. $\gamma=0.007$, $\lambda=0.015$ cho factor. Factor 50 và 200.
+Trong cả họ SVD, \textbf{mọi} learning rate (kể cả bias và thành phần thời gian) nhân 0.9 sau mỗi epoch; dừng khi \texttt{rmse\_A} không cải thiện 2 epoch liên tiếp hoặc chạm trần epoch.
+
+\subsection{SVD++}
+Tập phim user đã chấm nói lên gu của họ, dù chưa biết số sao~\cite{koren08}.
+\[\hr=\mu+b_u+b_i+q_i^{\top}\Big(p_u+|N(u)|^{-1/2}\sum_{j\in N(u)}y_j\Big).\]
+$N(u)$ gồm phim trong train cùng phim trong probe/qualifying. Code giữ tổng $\sum y_j$, cộng dồn gradient, cập nhật $y_j$ một lần sau mỗi user. 200 factor.
+
+\subsection{timeSVD++}
+Cách chấm thay đổi theo thời gian~\cite{koren09t}. Với $t$ là ngày chấm và $t_u$ là ngày chấm trung bình của $u$:
+\begin{align*}
+\hr(t)={}&\mu+b_u+\alpha_u\,\mathrm{dev}_u(t)+b_{u,t}+(b_i+b_{i,\mathrm{Bin}(t)})(c_u+c_{u,t})\\
+&+q_i^{\top}\Big(p_u+\alpha^{p}_u\,\mathrm{dev}_u(t)+|N(u)|^{-1/2}\textstyle\sum_{j\in N(u)}y_j\Big),\\
+\mathrm{dev}_u(t)={}&\mathrm{sign}(t-t_u)\,|t-t_u|^{0.4}.
+\end{align*}
+30 time bin cho phim; $b_{u,t},c_{u,t}$ riêng cho từng ngày của user. Đây là bản rút gọn so với~\cite{koren09}:
+không có day-specific user factor $p_{uk,t}$, không có frequency.
+
+\subsection{Item-item kNN}
+Đoán điểm phim $i$ từ điểm user đã cho các phim giống $i$, tính trên residual $e_{ui}=r_{ui}-\mathrm{base}_{ui}$.
+\[\rho_{ij}=\frac{\sum_u e_{ui}e_{uj}}{\sqrt{\sum_u e_{ui}^2\sum_u e_{uj}^2}},\quad s_{ij}=\rho_{ij}\frac{n_{ij}}{n_{ij}+100},\quad
+\hr=\mathrm{base}_{ui}+\frac{\sum_j \max(s_{ij},0)\,e_{uj}}{\sum_j\max(s_{ij},0)}.\]
+Các tổng theo $u$ chạy trên user chấm cả hai phim; tổng theo $j$ chạy trên $K=30$ phim giống nhất mà user đã chấm. Ma trận $17\,770\times17\,770$ tính trên GPU.
+
+\subsection{kNN trên residual của SVD++}
+Thay $\mathrm{base}_{ui}$ bằng prediction của SVD++ f200 (residual chaining): SVD++ bắt cấu trúc toàn cục, kNN bắt quan hệ cục bộ.
+
+\subsection{Conditional RBM}
+Mạng xác suất hai lớp, mỗi user một RBM, dùng chung weight~\cite{rbm07}. Visible unit là softmax 5 mức trên phim đã chấm; $R_i\in\{0,1\}$ đánh dấu phim đã chấm hoặc được hỏi.
+\[P(h_f=1)=\sigma\Big(b_f+\sum_{i,k}v_{ik}W_{ikf}+\sum_i R_iD_{if}\Big),\quad P(v_{ik}=1\mid h)=\mathrm{softmax}_k\Big(b_{ik}+\sum_f h_fW_{ikf}\Big).\]
+Train bằng contrastive divergence CD-1; prediction $=\sum_k k\,P(v_{ik}=k)$. 100 và 200 hidden unit, batch 500, learning rate 0.01, weight decay 0.001, momentum 0.5 trong 5 epoch đầu rồi 0.9.
+
+\subsection{Bayesian PMF}
+Thay vì một bộ vector với regularization chỉnh tay, BPMF lấy mẫu nhiều bộ từ posterior bằng Gibbs sampling rồi trung bình prediction~\cite{bpmf08}.
+\[r_{ui}=\mu+b_u+b_i+p_u^{\top}q_i+b_{i,\mathrm{Bin}(t)}+b_{u,t}+\varepsilon,\quad \varepsilon\sim\mathcal N(0,\alpha^{-1}).\]
+$[p_u,b_u]$ và $[q_i,b_i]$ có Normal--Wishart prior; time bias có Gaussian prior với precision được lấy mẫu; $\alpha$ cũng được lấy mẫu.
+100 và 200 factor, 80 iteration, burn-in 15, trung bình 65 mẫu. Chạy GPU.
+
+\subsection{Deep autoencoder}
+Nén lịch sử user thành vector rồi tái tạo điểm cho mọi phim, theo ý tưởng~\cite{ae17}.
+Input là residual rating nối với vector implicit; các lớp 512, 512, 1024, 512, 512, activation SELU, dropout 0.8 sau lớp 1024.
+Mỗi batch giấu khoảng 50\% rating (mask $H$) và chỉ tính loss trên phần bị giấu:
+\[\mathcal L=\frac{\sum H_{ui}\,(\hat x_{ui}-x_{ui})^2}{\sum H_{ui}},\]
+sau đó \textbf{dense re-feeding}: output đầy đủ được dùng làm một training example mới. Adam, learning rate 0.0003, batch 256.
+
+\subsection{Flipped SVD++}
+Lật SVD++: phim được mô tả bằng tập user đã chấm nó.
+\[\hr=\mu+b_i+b_u+p_u^{\top}\Big(q_i+|R(i)|^{-1/2}\sum_{v\in R(i)}y_v\Big).\]
+Dùng lại kernel của \texttt{mf.py} với user và phim đổi chỗ, 50 factor.
+
+\section{Blending}
+Mỗi model sai theo một kiểu, nên kết hợp chúng thường tốt hơn model tốt nhất.
+
+\textbf{Ridge regression:} $\hr=w_0+\sum_m w_m\hr^{(m)}$, giảm $\sum(r_{ui}-\hr)^2+\lambda\|w\|^2$ với $\lambda=1$. Weight có thể âm.
+
+\textbf{GBDT (LightGBM)}: feature gồm prediction của các model, $\log(1+\text{số rating của user})$, $\log(1+\text{số rating của phim})$, ngày chấm và output của ridge.
+Learning rate 0.03, 31 leaves, \texttt{min\_data\_in\_leaf} 200, $\lambda_{L2}=1$, early stopping 100 vòng trên 20\% của tập fit.
+Ở lần chạy 1 tập fit là nửa A; ở lần chạy 2 là toàn bộ probe.
+
+\section{Những gì đã thử, kể cả thất bại}
+\subsection{Sự cố kỹ thuật}
+Các sự cố dưới đây được ghi theo lịch sử làm việc; log không được lưu lại, dấu vết còn trong code.
+\begin{itemize}
+\item \textbf{Flipped SVD++ NaN và segfault.} Segfault do truy cập ngoài biên mảng \texttt{AP}: kernel numba đọc \texttt{AP[u,f]} cả khi tắt thành phần thời gian, nên \texttt{AP} phải cấp đủ kích thước.
+Về NaN: decay của $y_v$ áp theo từng rating, nên phim phổ biến bị regularize rất mạnh. Nới decay 30 lần thì training diverge trên full data, nên giữ nguyên.
+\item \textbf{BPMF hết bộ nhớ GPU} (RTX 4050 6\,GB). Code hiện tại chia batch theo ngân sách rating sau padding, xử lý batch lớn trước, giới hạn 70\% VRAM.
+\item \textbf{Autoencoder học chép input.} Nếu tính loss trên chính rating đưa vào, mạng chỉ cần copy. Cách sửa: giấu 50\% rating và chỉ chấm phần bị giấu.
+\end{itemize}
+
+\subsection{Thử hyperparameter (so trên nửa A)}
+\begin{table}[h!]\centering\small
+\begin{tabular}{lrrl}\toprule
+Thử & Trước (A) & Sau (A) & Kết luận\\\midrule
+SVD++ f200, $\lambda$ factor $0.015\to0.008$ & 0.90990 & 0.90223 & tốt hơn\\
+timeSVD++ f200, $\lambda$ factor $0.015\to0.008$ & 0.90484 & 0.89701 & tốt hơn\\
+SVD++ f200, $\lambda=0.03$ & 0.90990 & 0.92337 & tệ hơn\\
+timeSVD++ f200, $\lambda=0.03$ & 0.90484 & 0.91719 & tệ hơn\\
+SVD f200, $\lambda=0.04$ & 0.91411 & 0.93731 & tệ hơn\\
+kNN, $k$: $30\to80$ & 0.93719 & 0.93929 & không lợi\\
+kNN, shrink: $100\to500$ & 0.93719 & 0.93788 & không lợi\\
+Autoencoder, dropout $0.8\to0.5$ & 0.91129 & 0.91187 & không lợi\\
+BPMF, factor $100\to200$ & 0.89684 & 0.89611 & lợi ít\\
+RBM, hidden $100\to200$ & 0.92104 & 0.91957 & lợi ít\\\bottomrule
+\end{tabular}
+\caption{Tuning. Các lần thử $\lambda$ được phép chạy tới 40 epoch, còn bản gốc trần 30 epoch.}
+\end{table}
+
+Lưu ý: SVD f50/f200, SVD++ f200 và timeSVD++ f50/f200 bản gốc đều chạm trần 30 epoch, nên có thể chưa hội tụ hết.
+Vì vậy so sánh giữa bản gốc và bản $\lambda$ mới trộn cả ảnh hưởng của số epoch (timeSVD++ $\lambda=0.008$ tốt nhất ở epoch 39).
+
+\section{Kết quả}
+\subsection{Probe (lần chạy 1)}
+\begin{table}[h!]\centering\small
+\begin{tabular}{lrrrr}\toprule
+Model & \texttt{rmse\_A} & \texttt{rmse\_B} & Epoch/iter & Giây mỗi epoch/iter\\\midrule
+baseline & 0.98164 & 0.98146 & 11 & 0.8\\
+SVD f50 & 0.91502 & 0.91527 & 30 & 5.4\\
+SVD f200 & 0.91411 & 0.91437 & 30 & 24.6\\
+SVD++ f200 & 0.90990 & 0.91015 & 30 & 55.0\\
+SVD++ f200, $\lambda=0.008$ & 0.90223 & 0.90291 & 21 & 40.7\\
+timeSVD++ f50 & 0.90561 & 0.90609 & 30 & 19.0\\
+timeSVD++ f200 & 0.90484 & 0.90536 & 30 & 58.2\\
+timeSVD++ f200, $\lambda=0.008$ & 0.89701 & 0.89794 & 39 & 51.7\\
+kNN & 0.93719 & 0.93811 & -- & similarity 126\\
+kNN trên residual SVD++ & 0.92480 & 0.92546 & -- & similarity 129\\
+RBM 100 & 0.92104 & 0.92142 & 5 & --\\
+RBM 200 & 0.91957 & 0.92003 & 5 & --\\
+BPMF 100 & 0.89684 & 0.89764 & 80 & 8.5\\
+BPMF 200 & 0.89611 & 0.89697 & 80 & 21.1\\
+autoencoder (dropout 0.8) & 0.91129 & 0.91183 & 18 & --\\
+autoencoder (dropout 0.5) & 0.91187 & 0.91261 & 12 & --\\
+flipped SVD++ & 0.91338 & 0.91385 & 24 & 27.3\\\bottomrule
+\end{tabular}
+\caption{Model đơn trên probe. Giá trị lấy từ \texttt{preds/*.json}; epoch là epoch tốt nhất.}
+\end{table}
+
+\begin{table}[h!]\centering\small
+\begin{tabular}{llrr}\toprule
+Blend (nửa B) & Input & Ridge & GBDT\\\midrule
+replica & 9 predictor cổ điển & 0.89569 & 0.89270\\
+challenger & replica + autoencoder, BPMF, flipped SVD++ & 0.88593 & 0.88393\\\bottomrule
+\end{tabular}
+\caption{Blend trên probe, bộ model trước khi tune.}
+\end{table}
+
+\begin{table}[h!]\centering\small
+\begin{tabular}{lrr@{\hskip 24pt}lrr}\toprule
+Thêm vào replica & B & Lợi & Bỏ khỏi challenger & B & Mất\\\midrule
+(không thêm) & 0.89270 & -- & (không bỏ) & 0.88393 & --\\
+autoencoder & 0.88791 & 0.00479 & autoencoder & 0.88816 & 0.00423\\
+BPMF & 0.88808 & 0.00462 & BPMF & 0.88774 & 0.00381\\
+flipped SVD++ & 0.89252 & 0.00018 & flipped SVD++ & 0.88396 & 0.00003\\
+cả ba & 0.88393 & 0.00877 & & &\\\bottomrule
+\end{tabular}
+\caption{Probe ablation (GBDT, nửa B).}
+\end{table}
+
+Autoencoder đứng một mình yếu hơn timeSVD++ nhưng đóng góp cho blend ngang BPMF: giá trị trong blend phụ thuộc cả vào độ khác biệt, không chỉ độ chính xác.
+
+\subsection{Quiz và test (lần chạy 2)}
+\begin{table}[h!]\centering\small
+\begin{tabular}{lrr}\toprule
+Predictor & quiz & test\\\midrule
+baseline & 0.97984 & 0.97907\\
+SVD f50 & 0.91115 & 0.91055\\
+SVD f200 & 0.91023 & 0.90964\\
+SVD++ f200 & 0.90578 & 0.90527\\
+SVD++ f200, $\lambda=0.008$ & 0.89769 & 0.89727\\
+timeSVD++ f50 & 0.90017 & 0.89948\\
+timeSVD++ f200 & 0.89941 & 0.89873\\
+timeSVD++ f200, $\lambda=0.008$ & 0.89102 & 0.89052\\
+kNN & 0.93001 & 0.92858\\
+kNN trên residual SVD++ & 0.91610 & 0.91550\\
+RBM 100 & 0.91817 & 0.91723\\
+RBM 200 & 0.91584 & 0.91477\\
+BPMF 100 & 0.89007 & 0.88937\\
+BPMF 200 & 0.88932 & 0.88853\\
+autoencoder (dropout 0.8) & 0.90916 & 0.90876\\
+autoencoder (dropout 0.5) & 0.90968 & 0.90946\\\midrule
+blend classic, ridge & 0.88467 & 0.88392\\
+blend classic, GBDT & 0.88200 & 0.88113\\
+blend all, ridge & 0.87676 & 0.87602\\
+\textbf{blend all, GBDT} & \textbf{0.87476} & \textbf{0.87398}\\\bottomrule
+\end{tabular}
+\caption{Toàn bộ kết quả lần chạy 2 (\texttt{preds\_full/final.json}). ``classic'' là 12 predictor không thuộc ba method mới; ``all'' là 16.}
+\end{table}
+
+\begin{figure}[h!]\centering
+\begin{tikzpicture}
+\begin{axis}[xbar,width=12cm,height=9.5cm,bar width=6pt,xmin=0.85,xmax=0.935,
+ ytick={1,...,11},yticklabels={blend all GBDT,blend classic GBDT,BPMF 200,timeSVD++ 0.008,SVD++ 0.008,autoencoder,SVD f200,RBM 200,kNN residual,kNN,winner 2009},
+ xlabel={test RMSE},nodes near coords,every node near coord/.append style={font=\scriptsize,/pgf/number format/.cd,fixed,precision=4,fixed zerofill},
+ yticklabel style={font=\small},x tick label style={/pgf/number format/.cd,fixed,precision=2}]
+\addplot coordinates {(0.87398,1)(0.88113,2)(0.88853,3)(0.89052,4)(0.89727,5)(0.90876,6)(0.90964,7)(0.91477,8)(0.91550,9)(0.92858,10)(0.8567,11)};
+\end{axis}
+\end{tikzpicture}
+\caption{Model đơn so với blend trên test (trục bắt đầu từ 0.85 để thấy chênh lệch).}
+\end{figure}
+
+\begin{figure}[h!]\centering
+\begin{tikzpicture}
+\begin{axis}[width=14cm,height=6.5cm,ymin=0.84,ymax=0.97,
+ xtick={1,...,5},xticklabels={Cinematch,SVD f200,classic blend,blend all,winner},
+ x tick label style={font=\small},ylabel={test RMSE},nodes near coords,
+ every node near coord/.append style={font=\scriptsize,above,/pgf/number format/.cd,fixed,precision=4,fixed zerofill}]
+\addplot+[mark=*,thick] coordinates {(1,0.9525)(2,0.90964)(3,0.88113)(4,0.87398)(5,0.8567)};
+\end{axis}
+\end{tikzpicture}
+\caption{Tiến trình từ Cinematch đến kết quả của project và đội thắng. Baseline (test 0.97907) kém hơn Cinematch nên không vẽ.}
+\end{figure}
+
+So với Cinematch 0.9525: blend all GBDT cải thiện $8.24\%$; đội thắng $10.06\%$. \textbf{Không đạt 0.8567.}
+
+Từ probe (nửa B) sang quiz, model đơn tốt lên nhờ train thêm probe: timeSVD++ f200 $0.90536\to0.89941$, BPMF 100 $0.89764\to0.89007$.
+Mức 0.006--0.008 này nằm trong khoảng 0.0030--0.0090 mà BigChaos báo cáo~\cite{bc09}. Hai tập khác nhau nên đây chỉ là đối chiếu thô.
+
+\section{Giới hạn}
+\begin{itemize}
+\item Replica rất nhỏ: 16 predictor và một tầng blend, so với hàng trăm predictor của đội thắng.
+\item Label quiz/test không chính thức (mục~\ref{sec:protocol}); các số ở lần chạy 2 chỉ đáng tin ở mức nguồn label đáng tin.
+\item Số probe (nửa B) \textbf{không so sánh được} với 0.8567.
+\item Chỉ một seed, một cách chia A/B; không có khoảng tin cậy.
+\item Nửa A dùng cho cả early stopping, tuning và fit blend. Nửa B đã hiển thị trong lúc làm và quyết định việc loại flipped SVD++.
+\item Hyperparameter ban đầu đặt theo trí nhớ về paper; chỉ tune lại một phần nhỏ. Nhiều model chạm trần 30 epoch.
+\item Không có log của các sự cố đã gặp.
+\item Chỉ đo RMSE; không đánh giá top-$k$, diversity, cold start.
+\end{itemize}
+
+\section{Vì sao BellKor's Pragmatic Chaos đạt 0.8567}
+Nguồn chính là ba paper của ba đội thành viên~\cite{koren09,bc09,pt09}. Mọi số trong phần này đo trên \textbf{quiz} trừ khi ghi khác.
+Mỗi ý được gắn nhãn \textbf{[Paper]}, \textbf{[Đo]} (project này) hoặc \textbf{[Suy luận]} (chưa kiểm chứng).
+
+\subsection{Temporal dynamics}
+\textbf{[Paper]} BellKor: baseline thuần (không tương tác user--item) có thời gian đạt 0.9605, thêm hệ số co giãn $c_u(t)$ đạt 0.9555~\cite{koren09}.
+Neighbourhood model có time decay giảm từ 0.9002 xuống 0.8870 (gồm cả frequency). Họ viết rằng xử lý temporal dynamics có thể có tác động lớn hơn việc thiết kế learning algorithm phức tạp hơn.\\
+\textbf{[Đo]} Trên test, SVD++ f200 0.90527, timeSVD++ f200 0.89873 (cùng $\lambda=0.015$): thời gian cho 0.0065.
+Kỹ thuật kNN của project không có thời gian: 0.93001 quiz.
+
+\subsection{Frequency bias}
+\textbf{[Paper]} Pragmatic Theory phát hiện số rating một user chấm trong cùng một ngày (frequency) giải thích nhiều biến thiên~\cite{pt09}.
+BellKor đưa nó vào item bias: baseline từ 0.9555 xuống 0.9278. Phần lớn lợi ích mất đi khi đã có interaction term~\cite{koren09}.
+Neighbourhood model: 0.8885 $\to$ 0.8870 chỉ nhờ frequency. Với factor model f200, 40 iteration: bản không frequency đạt 0.8814, bản frequency đạt 0.8777;
+hai bản này còn khác nhau về dạng user factor, nên 0.0037 không phải riêng phần của frequency. BigChaos: thêm frequency vào integrated model của họ, probe $0.8905\to0.8886$~\cite{bc09}.\\
+\textbf{[Đo]} Project không cài frequency.
+
+\subsection{Implicit feedback}
+\textbf{[Paper]} BigChaos gọi ``binary information'' (người dùng không chọn phim để chấm một cách ngẫu nhiên) là phát hiện lớn nhất của năm đầu~\cite{bc09}.
+BellKor mở rộng conditional RBM bằng cách điều kiện cả visible unit; RBM thuần tốt nhất đạt 0.8928~\cite{koren09}.\\
+\textbf{[Đo]} Project dùng implicit feedback trong SVD++, timeSVD++, RBM, autoencoder, flipped SVD++. RBM tốt nhất của ta đạt 0.91584.
+
+\subsection{Độ mạnh của model đơn}
+\textbf{[Paper]} timeSVD++ của BellKor: f=20 đạt 0.8914, f=200 đạt 0.8814, bản mạnh nhất 0.8762 (f=2000, có frequency)~\cite{koren09}.
+Predictor đơn tốt nhất nêu trong kết luận của Pragmatic Theory đạt 0.8713~\cite{pt09}.\\
+\textbf{[Đo]} timeSVD++ f200 của ta: 0.89941 ($\lambda=0.015$), 0.89102 ($\lambda=0.008$), tức khoảng ngang bản f=20 của BellKor.
+Predictor đơn tốt nhất là BPMF 200: 0.88932.\\
+\textbf{[Suy luận]} Phần yếu hơn một phần do (i) \texttt{mf.py} giảm \emph{mọi} learning rate 0.9 mỗi epoch, trong khi paper nêu decay này khi nói về learning rate của factor và dùng bộ learning rate riêng cho bias;
+(ii) thiếu frequency bias và day-specific factor; (iii) regularization khác: paper dùng 0.0015 cho factor, ta dùng 0.008--0.015.
+Chưa đo riêng từng yếu tố, và giá trị của paper không chuyển thẳng được sang code của ta.
+Một nghi vấn tương tự: cả hai RBM của ta tốt nhất ở epoch 5, đúng lúc momentum chuyển từ 0.5 sang 0.9, trong khi BellKor báo cáo RBM hội tụ sau 60--90 iteration.
+
+\subsection{Số lượng và độ đa dạng predictor}
+\textbf{[Paper]} BellKor blend trên 454 predictor~\cite{koren09}; BigChaos liệt kê 101 kết quả của riêng mình, được tối ưu tuần tự; blend cuối có khoảng hơn 800 prediction set
+(ridge giảm effective degrees of freedom từ 820 còn khoảng 521)~\cite{bc09}. Pragmatic Theory theo chiến lược ``thử mọi thứ'', chọn predictor theo đóng góp vào blend~\cite{pt09}.
+BellKor còn cố ý over-train một số model vì có lợi cho blend~\cite{koren09}.\\
+\textbf{[Đo]} Ta có 16 predictor, phần lớn cùng họ matrix factorization. Thêm ba method khác họ cho 0.00877 trên probe B.
+
+\subsection{Residual chaining và tối ưu theo blend}
+\textbf{[Paper]} BigChaos train predictor tuần tự: mỗi model dừng khi \emph{blend} với các model trước tốt nhất, không phải khi chính nó tốt nhất; có model học trên residual của model khác, kể cả residual tính bằng $K$-fold~\cite{bc09}.
+Pragmatic Theory cũng chạy kNN trên residual của nhiều model~\cite{pt09}.\\
+\textbf{[Đo]} Ta chỉ có một chuỗi (kNN trên SVD++): test $0.92858\to0.91550$ so với kNN thường. Mọi model dừng theo RMSE riêng.
+
+\subsection{Blending nhiều tầng và GBDT}
+\textbf{[Paper]} GBDT của BellKor đạt 0.8603 trên 454 predictor, 0.8606 trên 75 và 0.8664 trên 24 predictor của BellKor; tác giả viết GBDT kém neural network blender~\cite{koren09}.
+BigChaos dùng neural network blend, ensemble các blend và bagged GBDT, rồi blend tuyến tính tất cả~\cite{bc09}.
+Với 18 kết quả (11 blend phi tuyến và 7 predictor) họ đã qua mốc 10\%; 18 kết quả này được chọn từ cả kho lớn.
+Blend cuối là ridge trên quiz \emph{không có label}, ước lượng $X^{\top}y$ từ RMSE leaderboard, $\lambda=0.0014$~\cite{bc09}.
+Họ ước lượng optimism quiz so với test và độ lệch chuẩn của chênh lệch quiz--test khoảng 0.0007.\\
+\textbf{[Đo]} Ta có một tầng ridge rồi GBDT, fit chỉ trên probe, không dùng phản hồi quiz. Trên test, GBDT hơn ridge 0.0020 (all).
+
+\subsection{Gộp ba đội và thời gian}
+\textbf{[Paper]} Đội thắng là liên minh BellKor, BigChaos và Pragmatic Theory~\cite{pt09}; BigChaos viết cuộc thi kéo dài gần 3 năm~\cite{bc09}.
+BellKor viết rằng trong 30 ngày cuối, một predictor mới khó tạo khác biệt nên họ tập trung vào blending~\cite{koren09}.\\
+\textbf{[Suy luận]} Ba đội phát triển độc lập cho độ đa dạng mà một codebase khó tự tạo.
+
+\subsection{Phân rã khoảng cách}
+\begin{table}[h!]\centering\small
+\begin{tabular}{p{8.2cm}rrl}\toprule
+Mốc (quiz) & RMSE & Bước & Nguồn\\\midrule
+Blend all GBDT của ta, 16 predictor & 0.87476 & & [Đo]\\
+Một predictor tốt nhất của Pragmatic Theory & 0.8713 & 0.0035 & \cite{pt09}\\
+Progress Prize 2007, 107 predictor & 0.8712 & 0.0001 & \cite{pt09}\\
+GBDT của BellKor trên 454 predictor & 0.8603 & 0.0109 & \cite{koren09}\\
+Blend cuối của đội thắng & 0.8554 & 0.0049 & \cite{pt09}\\\bottomrule
+\end{tabular}
+\caption{Thang mốc từ kết quả của ta đến đội thắng, tổng 0.0194 trên quiz. Đây là so sánh giữa các hệ thống khác nhau, \emph{không} phải phân rã nhân quả cộng tính.}
+\end{table}
+
+\textbf{[Suy luận]} Thứ tự ưu tiên để thu hẹp khoảng cách: (1) model đơn mạnh hơn, vì một predictor tối ưu kỹ đã hơn cả blend của ta;
+(2) nhiều predictor đa dạng, gồm residual chaining và biến thể frequency/time;
+(3) blender mạnh hơn (neural network, nhiều tầng), có ích sau khi có (1) và (2).
+
+\subsection{Một bản tái dựng hiện đại để tham chiếu}
+\textbf{[Paper/repo]} Repo \texttt{gtakacs/netflix\_prize}~\cite{gt} (không phải đội thắng) ghi trong \texttt{ensembles.toml}: blend chỉ trên split\_1, fit trên probe, đạt quiz \textbf{0.857412}.
+Số headline 0.855280 của blend 580 cột được fit \emph{trên label quiz}, nên không so sánh được với 0.8554 của đội thắng hay với số của ta.
+README của repo cho biết việc train vài trăm base predictor mất hàng tuần CPU.
+\textbf{[Suy luận]} Chạy lại ``setup của đội thắng'' với quy mô nhỏ sẽ không cho 0.8567: con số đó đến từ toàn bộ kho predictor và blend nhiều tầng. Ta chưa tự chạy lại repo này.
+
+\section{The Ensemble: đội về nhì với cùng RMSE}\label{sec:ensemble}
+Nguồn: bài của Joseph Sill, một thành viên của đội~\cite{sill10}; paper Feature-Weighted Linear Stacking (FWLS)~\cite{fwls}; bài tổng quan~\cite{feu12}; Wikipedia~\cite{wiki} và báo CNBC/New York Times~\cite{cnbc}.
+Bài của Sill là hồi ký của người trong cuộc, không phải mô tả kỹ thuật đầy đủ của lời giải.
+
+\subsection{Quá trình hình thành}
+\begin{itemize}
+\item \textbf{Grand Prize Team (GPT)}: do Gravity (nhóm Hungary) và Dinosaur Planet (ba sinh viên Princeton) lập ra; hai nhóm này đã hợp nhất từ 2007 và suýt thắng Progress Prize đầu tiên~\cite{sill10,cnbc}. RMSE của GPT lúc thành lập là 0.8655~\cite{sill10}.
+\item \textbf{Luật gia nhập GPT}: chỉ nhận người làm điểm của GPT tốt lên thật sự. Thành viên sáng lập chỉ giữ một phần ba giải (333\,333 USD); phần còn lại chia cho thành viên mới theo tỷ lệ số basis point (0.0001 RMSE) họ đóng góp. Mục tiêu khi đó còn cách 92 basis point, tức mỗi điểm đáng giá gần 7\,000 USD~\cite{sill10}.
+\item \textbf{Vandelay Industries và Opera Solutions} (một công ty tư vấn) hợp nhất và tuyển mạnh các đội trong top 100~\cite{sill10}.
+\item \textbf{The Ensemble}: GPT hợp nhất với liên minh trên, chia giải 50/50. Đội có khoảng 30 người~\cite{sill10,cnbc}, đến từ 11 nước~\cite{sill10}. Tên đội lấy từ \emph{ensemble learning}~\cite{sill10}.
+\end{itemize}
+Pragmatic Theory là một trong ba đội tạo nên BellKor's Pragmatic Chaos~\cite{wiki}. Các nguồn đã đọc không cho thấy có người của Pragmatic Theory chuyển sang The Ensemble.
+
+\subsection{Tháng cuối (2009)}
+\begin{longtable}{p{3.2cm}p{11.8cm}}\toprule
+Thời điểm & Sự kiện\\\midrule
+26/6 & BellKor's Pragmatic Chaos vượt mốc 10\% (quiz 0.8558), mở giai đoạn ``last call'' 30 ngày~\cite{wiki}. Theo Sill, đội của ông khi đó kém 36 basis point~\cite{sill10}.\\
+Hai tuần đầu & Vandelay và Opera hợp nhất, sau đó gộp với GPT. Đội giấu tên mới khỏi leaderboard để đối thủ không đề phòng và tuyển thêm người~\cite{sill10}.\\
+Tuần cuối & Làm việc liên tục giữa nhiều múi giờ, với hàng nghìn model~\cite{sill10}.\\
+Thứ Năm, 23/7 & Đạt quiz 0.8554 nhưng chưa công bố~\cite{sill10}.\\
+Thứ Bảy, 25/7 & Lộ diện, đứng đầu leaderboard khi còn chưa tới 24 giờ~\cite{sill10,wiki}.\\
+Chủ nhật, 26/7 & Còn 20 phút, BellKor's Pragmatic Chaos san bằng 0.8554. Peng Zhou báo có thể đạt 0.8553; đội nộp blend của ông trong những phút cuối và giành lại vị trí đầu quiz~\cite{sill10}. Hạn chót là 18:42:37 UTC~\cite{wiki}.\\
+18/9 & Netflix công bố BellKor's Pragmatic Chaos thắng~\cite{wiki}. Hai đội cùng test 0.8567; đội thắng nộp sớm hơn 20 phút~\cite{sill10,feu12}.\\\bottomrule
+\end{longtable}
+
+\subsection{Phương pháp blending}
+\textbf{Nhiều tầng.} Lời giải tốt nhất là ``blend of blends of blends of blends''~\cite{sill10}.
+Trong GPT, có thành viên chỉ gửi prediction cho đội trưởng Gábor Takács; ông thêm vào blend và xem RMSE có tốt lên không, không cần biết model hoạt động ra sao~\cite{sill10}.
+
+\textbf{Tự ước lượng điểm.} Sill viết đội đã có cách ước lượng khá chính xác điểm của mình ngay trong nội bộ, nhờ đó biết trước là có thể vượt mốc~\cite{sill10}; bài không mô tả cách làm.
+Ông cũng thừa nhận quá trình học và tinh chỉnh bị ảnh hưởng tinh vi bởi phản hồi từ quiz (``teaching to the test''), nên không rõ điểm quiz chuyển sang test sát đến đâu~\cite{sill10}.
+
+\textbf{FWLS.} Đây là một thành phần quan trọng của lời giải~\cite{fwls}. Linear stacking thường dùng weight cố định, $b(x)=\sum_i w_ig_i(x)$, với $g_i$ là prediction của model $i$.
+FWLS cho weight phụ thuộc tuyến tính vào \emph{meta-feature} $f_j(x)$ (thông tin về chính cặp user--phim đang dự đoán)~\cite{fwls}:
+\[w_i(x)=\sum_j v_{ij}f_j(x),\qquad b(x)=\sum_{i,j}v_{ij}\,f_j(x)\,g_i(x),\qquad
+\min_v\sum_{x\in\tilde X}\big(b(x)-y(x)\big)^2+\lambda\|v\|^2.\]
+Ở đây $\tilde X$ là tập fit blend (probe). Bài toán vẫn là ridge regression trên $M\times L$ tích (meta-feature $\times$ model): $(A^{\top}A+\lambda I)v=A^{\top}y$.
+Nhờ vậy nó nhanh, ổn định và dễ diễn giải như linear regression.
+Ý tưởng: model A có thể đáng tin hơn với user chấm nhiều phim, model B với user chấm ít.
+Chỉ thêm meta-feature làm input rời thì gần như vô ích: tác giả báo cáo lợi 1 basis point~\cite{fwls}
+(con số probe CV 0.868641 in kèm trong paper không khớp với mức lợi này so với bảng dưới, nên ở đây không dùng).
+
+Bảng sau gộp hai bảng của paper: thử trên 119 model của GPT, fit trên probe; mỗi dòng dùng meta-feature 1 đến dòng đó~\cite{fwls}.
+Mô tả đã được rút gọn.
+\begin{longtable}{rp{10.4cm}rr}\toprule
+\# & Meta-feature (thêm dần) & Probe CV & Test\\\midrule\endhead
+1 & Hằng số 1 (tương đương linear stacking thường) & 0.869889 & 0.863377\\
+2 & User chấm hơn 3 phim trong ngày đó (0/1) & 0.869513 & 0.862914\\
+3 & Log số rating của phim & 0.869092 & 0.862508\\
+4 & Log số ngày khác nhau user đã chấm & 0.868734 & 0.862237\\
+5 & Ước lượng Bayesian mean của phim sau khi trừ mean của user & 0.868612 & 0.862210\\
+6 & Log số rating của user & 0.868348 & 0.862060\\
+7 & Mean rating của user (shrinkage) & 0.868271 & 0.862028\\
+8 & Norm vector user, SVD 10 factor trên residual của global effects & 0.868238 & 0.861994\\
+9 & Norm vector phim, cùng SVD đó & 0.868227 & 0.861978\\
+10 & Log tổng correlation dương giữa phim cần đoán và các phim user đã chấm & 0.868163 & 0.861935\\
+11 & Độ lệch chuẩn prediction của ordinal SVD 60 factor & 0.868023 & 0.861834\\
+12 & Log số rating trung bình của các user đã chấm phim & 0.867967 & 0.861786\\
+13 & Log độ lệch chuẩn các ngày phim được chấm & 0.867890 & 0.861695\\
+14 & Phần của tổng ở dòng 10 đến từ top 20\% phim tương quan nhất & 0.867861 & 0.861657\\
+15 & Độ lệch chuẩn của user bias theo ngày & 0.867846 & 0.861580\\
+16 & Độ lệch chuẩn rating của user & 0.867773 & 0.861507\\
+17 & Độ lệch chuẩn rating của phim & 0.867745 & 0.861532\\
+18 & Log (ngày chấm $-$ ngày chấm đầu tiên của user $+1$) & 0.867707 & 0.861552\\
+19 & Log (số rating của user trong ngày đó $+1$) & 0.867636 & 0.861532\\
+20 & Correlation lớn nhất của phim với một phim bất kỳ & 0.867618 & 0.861494\\
+21 & Tích của dòng 3 và dòng 6 & 0.867575 & 0.861504\\
+22 & Độ trùng trung bình tập phim giữa các cặp user đã chấm phim & 0.867547 & 0.861475\\
+23 & Tỷ lệ rating của phim là rating duy nhất trong ngày của user & 0.867543 & 0.861498\\
+24 & Số rating trung bình (regularized) của các phim user đã chấm & 0.867512 & 0.861456\\
+25 & Correlation giữa xác suất hai phim được chấm cùng ngày và correlation rating & 0.867501 & \textbf{0.861405}\\\bottomrule
+\end{longtable}
+Tổng cộng 24 meta-feature (không tính hằng số) cho 23.88 basis point trên probe CV và 19.72 trên test~\cite{fwls}.
+Một số dòng làm test xấu đi nhẹ; meta-feature được chọn lần lượt theo probe nên tập này phụ thuộc thứ tự thử~\cite{fwls}.
+Đây là thí nghiệm trên model của riêng GPT, không phải blend cuối của The Ensemble.
+Paper cũng nêu thử nghiệm ban đầu: blend tầng hai giữa neural network blend và FWLS blend (cùng meta-feature) tốt hơn từng cái~\cite{fwls}.
+
+\subsection{So sánh với BellKor's Pragmatic Chaos}
+\begin{table}[h!]\centering\small
+\begin{tabular}{p{3.2cm}p{5.8cm}p{5.8cm}}\toprule
+ & The Ensemble & BellKor's Pragmatic Chaos\\\midrule
+Quiz / test & 0.8553 / 0.8567 & 0.8554 / 0.8567\\
+Test 6 chữ số~\cite{feu12} & 0.856714 & 0.856704\\
+Cách tụ họp & Liên minh mở, khoảng 30 người~\cite{sill10} & Ba đội, 7 người~\cite{wiki,cnbc}\\
+Blend có meta-feature & FWLS (tuyến tính); có thử kết hợp với neural network~\cite{fwls} & Nhiều sub-blend, chủ yếu neural network hoặc GBDT~\cite{fwls,koren09,bc09}\\\bottomrule
+\end{tabular}
+\caption{So sánh hai đội dẫn đầu.}
+\end{table}
+Chênh lệch test là 0.00001, nhỏ hơn độ chính xác bốn chữ số mà luật dùng để xếp hạng~\cite{feu12}; kết quả được quyết định bởi thời điểm nộp.
+Dẫn đầu quiz không bảo đảm dẫn đầu test.
+Trộn prediction của hai đội theo tỷ lệ 50/50 cho test 0.8555, tức cải thiện 10.19\%~\cite{feu12}; bài này không nói ai tính con số đó.
+\textbf{[Suy luận]} Hai hệ thống cùng độ chính xác vẫn sai khác nhau đủ để bù cho nhau.
+
+\subsection{Bài học và liên hệ với project}
+\begin{itemize}
+\item Gộp người và phương pháp đa dạng là yếu tố chính giúp cả hai đội vượt mốc~\cite{cnbc,sill10}.
+\item Thưởng theo đóng góp vào blend, thay vì theo điểm riêng, khuyến khích tìm tín hiệu mới. Sill kể một model chỉ dùng thứ trong tuần: đứng riêng rất kém nhưng có thể làm blend tốt lên~\cite{sill10}.
+\item Nộp sớm có giá trị khi hòa: 20 phút quyết định 1 triệu USD~\cite{sill10}.
+\end{itemize}
+\textbf{[Đo]} Blend GBDT của project (\texttt{src/blend.py}) nhận prediction của các model cùng log số rating của user, log số rating của phim, ngày chấm và output của ridge.
+Hai feature đếm tương ứng meta-feature 6 và 3 ở bảng trên, động cơ giống FWLS: độ tin cậy của model phụ thuộc lượng dữ liệu.
+Project \textbf{không} cài FWLS: tương tác giữa feature và model do cây GBDT tự học, không có dạng $\sum v_{ij}f_jg_i$.
+Ta chưa đo riêng đóng góp của các feature này.
+\textbf{[Suy luận]} FWLS với vài meta-feature là một thử nghiệm rẻ để so với GBDT; mức lợi trên 16 predictor chưa biết.
+
+\section{Hướng tiếp theo}
+\begin{enumerate}
+\item Sửa lịch learning rate của timeSVD++ (chỉ decay factor), đo riêng trên nửa A.
+\item Thêm frequency bias $b_{i,f}$ và day-specific user factor.
+\item Cho model chạy quá trần 30 epoch; tune theo blend RMSE thay vì RMSE riêng.
+\item Điều tra RBM (momentum, số epoch), thêm visible-unit conditioning.
+\item Tạo nhiều biến thể predictor, residual chaining (kNN trên BPMF, RBM).
+\item Neural network blender; ablation trên $K$-fold thay vì một nửa probe.
+\item Đối chiếu label quiz/test với \texttt{judging.txt} chính thức nếu có nguồn hợp lệ.
+\end{enumerate}
+
+\begin{thebibliography}{99}\small
+\bibitem{slide} Trần Hồng Việt. \emph{Recommender systems} (slide bài giảng), VNU University of Engineering and Technology.
+\bibitem{koren09} Y. Koren. \emph{The BellKor Solution to the Netflix Grand Prize}, 2009. \url{https://www.asc.ohio-state.edu/statistics/statgen/joul_aut2009/BellKor.pdf}
+\bibitem{bc09} A. Töscher, M. Jahrer, R. Bell. \emph{The BigChaos Solution to the Netflix Grand Prize}, 2009. \url{https://www.asc.ohio-state.edu/statistics/statgen/joul_aut2009/BigChaos.pdf}
+\bibitem{pt09} M. Piotte, M. Chabbert. \emph{The Pragmatic Theory solution to the Netflix Grand Prize}, 2009. \url{https://www.asc.ohio-state.edu/statistics/statgen/joul_aut2009/PragmaticTheory.pdf}
+\bibitem{gt} \texttt{gtakacs/netflix\_prize}, GitHub. \url{https://github.com/gtakacs/netflix_prize}
+\bibitem{koren08} Y. Koren. Factorization Meets the Neighborhood. KDD 2008.
+\bibitem{koren09t} Y. Koren. Collaborative Filtering with Temporal Dynamics. KDD 2009.
+\bibitem{rbm07} R. Salakhutdinov, A. Mnih, G. Hinton. Restricted Boltzmann Machines for Collaborative Filtering. ICML 2007.
+\bibitem{bpmf08} R. Salakhutdinov, A. Mnih. Bayesian Probabilistic Matrix Factorization using MCMC. ICML 2008.
+\bibitem{ae17} O. Kuchaiev, B. Ginsburg. Training Deep AutoEncoders for Collaborative Filtering. 2017.
+\bibitem{sill10} J. Sill. Recommend a Movie, Win a Million Bucks. \emph{Engineering \& Science} (Caltech), Spring 2010. \url{https://calteches.library.caltech.edu/4333/1/Netflix.pdf}
+\bibitem{fwls} J. Sill, G. Takács, L. Mackey, D. Lin. Feature-Weighted Linear Stacking. arXiv:0911.0460, 2009. \url{https://arxiv.org/pdf/0911.0460}
+\bibitem{feu12} A. Feuerverger, Y. He, S. Khatri. Statistical Significance of the Netflix Challenge. \emph{Statistical Science} 27(2), 2012. \url{https://arxiv.org/pdf/1207.5649}
+\bibitem{wiki} \emph{Netflix Prize}, Wikipedia. \url{https://en.wikipedia.org/wiki/Netflix_Prize}
+\bibitem{cnbc} S. Lohr. Netflix Competitors Learn the Power of Teamwork. The New York Times / CNBC, 28/7/2009. \url{https://www.cnbc.com/2009/07/28/netflix-competitors-learn-the-power-of-teamwork.html}
+\end{thebibliography}
+\end{document}
